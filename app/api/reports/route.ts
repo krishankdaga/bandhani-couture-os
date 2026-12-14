@@ -46,7 +46,10 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.purchase.count({ where: { ...optionalScope, ...dated } }),
-      prisma.incentive.aggregate({ _sum: { amount: true }, where: dated }),
+      prisma.incentive.aggregate({
+        _sum: { amount: true },
+        where: { ...dated, ...(scope.storeId ? { userId: { in: (await prisma.user.findMany({ where: { storeId: scope.storeId }, select: { id: true } })).map((u) => u.id) } } : {}) },
+      }),
     ]);
 
     return NextResponse.json({

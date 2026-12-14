@@ -2,6 +2,7 @@ import { CompanyStatus, Role } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isApiError, requireOwner, validationError } from "@/lib/api";
+import { revokeUserSessions } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { ALL_PERMISSIONS, LEGACY_ROLE_PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -38,6 +39,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         role: assignedLegacyRole,
         permissionOverrides: { create: overrides.map((permission) => ({ permission, granted: exactPermissions.has(permission) })) },
       }, include: { store: true, companyRole: { include: { permissions: true } }, permissionOverrides: true } });
+      // Losing access, a new sign-in email or a different company status ends existing sessions.
+      if (!input.active || old.email !== input.email.toLowerCase() || old.companyStatus !== input.companyStatus) {
+        await revokeUserSessions(tx, id, id === owner.id ? owner.sessionId : undefined);
+      }
       const action = old.active && !input.active ? "DEACTIVATE" : "UPDATE";
       await writeAudit(tx, { userId: owner.id, action, entity: "Employee", entityId: id, oldValue: { ...old, passwordHash: undefined }, newValue: { ...updated, passwordHash: undefined } });
       return updated;

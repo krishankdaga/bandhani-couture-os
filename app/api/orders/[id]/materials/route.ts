@@ -4,7 +4,7 @@ import { BusinessError, isApiError, requireUser, validationError } from "@/lib/a
 import { writeAudit } from "@/lib/audit";
 import { allocationStandingInclude, stockStanding } from "@/lib/inventory";
 import { prisma } from "@/lib/prisma";
-import { storeScope } from "@/lib/scope";
+import { optionalStoreScope, storeScope } from "@/lib/scope";
 
 const allocateSchema = z.object({
   inventoryItemId: z.string().min(1, "Choose an inventory item"),
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   // Inventory items available to allocate from (consumables only — finished goods excluded).
   const stock = await prisma.inventoryItem.findMany({
-    where: { category: { not: "FINISHED_GOOD" } },
+    where: { category: { not: "FINISHED_GOOD" }, ...optionalStoreScope(user) },
     include: allocationStandingInclude,
     orderBy: { name: "asc" },
   });
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const data = allocateSchema.parse(await request.json());
 
     const result = await prisma.$transaction(async (tx) => {
-      const item = await tx.inventoryItem.findUnique({ where: { id: data.inventoryItemId }, include: allocationStandingInclude });
+      const item = await tx.inventoryItem.findFirst({ where: { id: data.inventoryItemId, ...optionalStoreScope(user) }, include: allocationStandingInclude });
       if (!item) throw new BusinessError("Inventory item not found", 404);
 
       const existing = await tx.orderMaterial.findUnique({ where: { orderId_inventoryItemId: { orderId: id, inventoryItemId: data.inventoryItemId } } });

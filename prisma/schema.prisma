@@ -107,6 +107,23 @@ model Store {
   updatedAt DateTime   @updatedAt
 }
 
+// A signed-in device. The session cookie is a signed JWT that only carries this
+// row's id; the row is checked on every request, so logging out, changing a
+// password, a password reset or deactivation revokes access immediately.
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
+  ipAddress  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model User {
   id                  String                   @id @default(cuid())
   name                String
@@ -135,6 +152,7 @@ model User {
   recordedPayments    OrderPayment[]           @relation("PaymentRecorder")
   allocatedMaterials  OrderMaterial[]          @relation("MaterialAllocator")
   notificationReads   UserNotificationRead[]
+  sessions            Session[]
   createdAt           DateTime                 @default(now())
   updatedAt           DateTime                 @updatedAt
 

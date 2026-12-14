@@ -10,6 +10,7 @@
     "lint": "next lint",
     "test": "tsx --test tests/**/*.test.ts",
     "test:e2e": "playwright test",
+    "test:security": "tsx scripts/security-probe.ts",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
@@ -22,10 +23,10 @@
     "bcryptjs": "^3.0.2",
     "jose": "^6.0.10",
     "lucide-react": "^0.468.0",
-    "next": "^15.3.1",
+    "next": "^15.5.29",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.0",
@@ -41,5 +42,10 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }

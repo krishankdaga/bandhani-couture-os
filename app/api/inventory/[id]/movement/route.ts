@@ -3,7 +3,6 @@ import { StockMovementType } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isApiError, requireUser, validationError } from "@/lib/api";
-import { INVENTORY_ROLES } from "@/lib/phase2-permissions";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { optionalStoreScope } from "@/lib/scope";

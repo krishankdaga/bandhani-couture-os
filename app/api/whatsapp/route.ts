@@ -3,13 +3,13 @@ import { WhatsAppTemplateType } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isApiError, requireUser, validationError } from "@/lib/api";
-import { WHATSAPP_ROLES } from "@/lib/phase2-permissions";
 import { prisma } from "@/lib/prisma";
+import { writeAudit } from "@/lib/audit";
 
 const schema = z.object({
   name: z.string().min(2),
   type: z.nativeEnum(WhatsAppTemplateType),
-  message: z.string().min(5),
+  message: z.string().min(5).max(4000),
   active: z.boolean().default(true),
 });
 
@@ -27,7 +27,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const data = schema.parse(await request.json());
-    const template = await prisma.whatsAppTemplate.create({ data });
+    const template = await prisma.$transaction(async (tx) => {
+      const created = await tx.whatsAppTemplate.create({ data });
+      await writeAudit(tx, { userId: user.id, action: "CREATE", entity: "WhatsAppTemplate", entityId: created.id, newValue: created });
+      return created;
+    });
     return NextResponse.json({ template }, { status: 201 });
   } catch (error) {
     return validationError(error);

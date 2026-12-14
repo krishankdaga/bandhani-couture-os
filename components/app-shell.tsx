@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, FileClock, LogOut, Menu, Settings, UserRound } from "lucide-react";
 import { Sidebar } from "@/components/sidebar";
-import { labelForPath, navigationItems, permissionForPath } from "@/lib/navigation";
+import { labelForPath, navigationItems } from "@/lib/navigation";
+import { canAccessPath } from "@/lib/page-access";
 import { AccessDenied } from "@/components/access-denied";
 import { GlobalSearch } from "@/components/global-search";
 import { NotificationCenter } from "@/components/notification-center";
@@ -13,7 +14,7 @@ import { CbosAssistant } from "@/components/cbos-assistant";
 import { ToastViewport } from "@/components/toast-viewport";
 import { ConfirmProvider, useConfirm } from "@/components/confirm-dialog";
 
-type ShellUser = { name: string; email: string; image: string | null; role: string; companyStatus: string; companyRoleName: string | null; permissions: string[] };
+type ShellUser = { id: string; name: string; email: string; image: string | null; role: string; companyStatus: string; companyRoleName: string | null; permissions: string[] };
 
 function initials(name: string) {
   return name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
@@ -40,15 +41,10 @@ function AppShellInner({ user, children }: { user: ShellUser; children: React.Re
   // (e.g. /orders/abc123), so /production/command-center stays a top-level page.
   const isKnownPage = navigationItems.some((item) => item.href === pathname);
   const detailPage = !isKnownPage && pathname.split("/").filter(Boolean).length > 1;
-  // Employee PROFILE detail pages (/employees/<id>) are permission-aware: the
-  // profile API authorizes the owner (all), managers (their store, when granted
-  // employees.view) and self-view, so the shell lets the page load and leaves the
-  // API as the source of truth — the page itself shows Access Denied on a 403.
-  // The employees LIST/management page (/employees) stays owner-only.
-  const isEmployeeProfile = /^\/employees\/[^/]+$/.test(pathname);
-  const requiredPermission = isEmployeeProfile ? null : permissionForPath(pathname);
-  const ownerOnlyPage = (pathname.startsWith("/employees") && !isEmployeeProfile) || pathname.startsWith("/roles") || pathname.startsWith("/data-health");
-  const canViewPage = (!ownerOnlyPage || user.companyStatus === "OWNER") && (!requiredPermission || user.companyStatus === "OWNER" || user.permissions.includes(requiredPermission));
+  // The authoritative check runs on the server (components/page-guard.tsx, from
+  // each section's layout). This mirror of the same rules (lib/page-access.ts)
+  // only keeps the UI consistent during client-side navigation.
+  const canViewPage = canAccessPath(user, pathname);
   const sidebarPermissions = user.companyStatus === "OWNER"
     ? user.permissions
     : user.permissions.filter((permission) => !permission.startsWith("employees.") && !permission.startsWith("roles."));
@@ -97,7 +93,7 @@ function AppShellInner({ user, children }: { user: ShellUser; children: React.Re
             <div className="p-2">
               <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-500"><UserRound size={16} /><span>{user.companyRoleName ?? user.role.replaceAll("_", " ")}</span></div>
               {user.permissions.includes("audit.view") && <Link role="menuitem" href="/audit-logs" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-50"><FileClock size={16} />Audit Logs</Link>}
-              {user.permissions.includes("settings.view") && <Link role="menuitem" href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-50"><Settings size={16} />Settings</Link>}
+              <Link role="menuitem" href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-50"><Settings size={16} />{user.permissions.includes("settings.view") ? "Settings" : "Profile & password"}</Link>
             </div>
             <div className="border-t border-stone-100 p-2"><button role="menuitem" disabled={loggingOut} onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut size={16} />{loggingOut ? "Signing out..." : "Sign out"}</button></div>
           </div>}

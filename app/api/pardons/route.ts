@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isApiError, requireUser, validationError } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { storeScope } from "@/lib/scope";
 
 const schema = z.object({ orderId: z.string().optional(), stageId: z.string().optional(), reason: z.string().min(10) }).refine((value) => Boolean(value.orderId) !== Boolean(value.stageId), "Provide either orderId or stageId");
 
@@ -14,12 +15,12 @@ export async function POST(request: NextRequest) {
     const data = schema.parse(await request.json());
     const pardon = await prisma.$transaction(async (tx) => {
       if (data.stageId) {
-        const stage = await tx.productionStage.findUnique({ where: { id: data.stageId } });
+        const stage = await tx.productionStage.findFirst({ where: { id: data.stageId, order: storeScope(user) } });
         if (!stage) throw new Error("Production stage not found");
         if (stage.delayState !== DelayState.RED) throw new Error("A pardon can only be requested for a delayed stage");
       }
       if (data.orderId) {
-        const order = await tx.order.findUnique({ where: { id: data.orderId } });
+        const order = await tx.order.findFirst({ where: { id: data.orderId, ...storeScope(user) } });
         if (!order) throw new Error("Order not found");
         if (order.delayState !== DelayState.RED) throw new Error("A pardon can only be requested for a delayed order");
       }

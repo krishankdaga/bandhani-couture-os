@@ -1,20 +1,19 @@
 import { PurchaseStatus, StockMovementType } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { isApiError, requireUser, validationError } from "@/lib/api";
-import { PURCHASE_ROLES } from "@/lib/phase2-permissions";
+import { BusinessError, isApiError, requireUser, validationError } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { optionalStoreScope } from "@/lib/scope";
 import { writeAudit } from "@/lib/audit";
 
 const receiveLineSchema = z.object({
   purchaseLineId: z.string(),
-  sku: z.string().min(2),
+  sku: z.string().trim().min(2).max(64),
   category: z.enum(["FABRIC", "FINISHED_GOOD", "ACCESSORY", "PACKAGING", "OTHER"]).default("OTHER"),
 });
 
 const schema = z.object({
-  lines: z.array(receiveLineSchema).min(1),
+  lines: z.array(receiveLineSchema).min(1).max(200),
 });
 
 export async function POST(
@@ -52,6 +51,11 @@ export async function POST(
         const existingItem = await tx.inventoryItem.findUnique({
           where: { sku: receiveLine.sku },
         });
+
+        // SKUs are global; never add stock to an item that belongs to a different store.
+        if (existingItem && existingItem.storeId && existingItem.storeId !== purchase.storeId) {
+          throw new BusinessError(`SKU ${receiveLine.sku} belongs to another store's inventory. Use a different SKU.`, 409);
+        }
 
         let item;
 

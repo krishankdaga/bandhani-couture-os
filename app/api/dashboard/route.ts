@@ -5,7 +5,7 @@ import { aggregateOrderDelay, calculateStageDelay, stageLabels } from "@/lib/del
 import { recommendedPurchaseQty, stockStanding } from "@/lib/inventory";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
-import { optionalStoreScope, storeScope } from "@/lib/scope";
+import { auditScope, optionalStoreScope, storeScope } from "@/lib/scope";
 
 const ACTIVE_ORDER_STATUSES = [OrderStatus.CONFIRMED, OrderStatus.IN_PRODUCTION, OrderStatus.READY];
 const ACTIVE_LEAD_STATUSES = ["NEW", "CONTACTED", "FOLLOW_UP", "QUALIFIED"] as const;
@@ -21,16 +21,20 @@ export async function GET(request: NextRequest) {
     const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
     const weekEnd = new Date(today); weekEnd.setDate(weekEnd.getDate() + 7);
     const storeWhere = storeScope(user);
-    const canViewAudit = user.permissions.includes("audit.view");
+    const canViewAudit = hasPermission(user, "audit.view");
+    // Each widget only gets data its module permission allows.
+    const canViewOrders = hasPermission(user, "orders.view");
+    const canViewProduction = canViewOrders || hasPermission(user, "production.view");
+    const canViewLeads = hasPermission(user, "leads.view");
 
     const [activeLeadsToday, followUpsDueToday, activeOrders, recentAudit, followUps, inventoryCandidates, pendingPurchases] = await Promise.all([
-      prisma.lead.count({
+      canViewLeads ? prisma.lead.count({
         where: { ...storeWhere, createdAt: { gte: today, lt: tomorrow }, status: { in: [...ACTIVE_LEAD_STATUSES] } },
-      }),
-      prisma.lead.count({
+      }) : Promise.resolve(0),
+      canViewLeads ? prisma.lead.count({
         where: { ...storeWhere, followUpDate: { gte: today, lt: tomorrow }, status: { in: [...ACTIVE_LEAD_STATUSES] } },
-      }),
-      prisma.order.findMany({
+      }) : Promise.resolve(0),
+      !canViewProduction ? Promise.resolve([]) : prisma.order.findMany({
         where: { ...storeWhere, status: { in: ACTIVE_ORDER_STATUSES } },
         include: {
           customer: { select: { id: true, name: true, phone: true } },
@@ -41,7 +45,7 @@ export async function GET(request: NextRequest) {
         orderBy: { deliveryDate: "asc" },
       }),
       canViewAudit ? prisma.auditLog.findMany({
-        include: { user: { select: { name: true, role: true } } }, orderBy: { createdAt: "desc" }, take: 8,
+        where: auditScope(user), include: { user: { select: { name: true, role: true } } }, orderBy: { createdAt: "desc" }, take: 8,
       }) : Promise.resolve([]),
       hasPermission(user, "leads.view") ? prisma.lead.findMany({
         where: { ...storeWhere, followUpDate: { gte: today, lt: tomorrow }, status: { in: [...ACTIVE_LEAD_STATUSES] } },
@@ -120,11 +124,11 @@ export async function GET(request: NextRequest) {
         deliveriesDueThisWeek: deliveriesDue.length,
         materialShortages: shortages.length,
       },
-      deliveriesDue: deliveriesDue.slice(0, 6).map((order) => ({
+      deliveriesDue: (canViewOrders ? deliveriesDue : []).slice(0, 6).map((order) => ({
         id: order.id, orderNumber: order.orderNumber, orderValue: order.orderValue, deliveryDate: order.deliveryDate,
         priority: order.priority, delayState: order.currentDelay, customer: order.customer, stylist: order.stylist,
       })),
-      highValueOrders: highValueOrders.map((order) => ({
+      highValueOrders: (canViewOrders ? highValueOrders : []).map((order) => ({
         id: order.id, orderNumber: order.orderNumber, orderValue: order.orderValue, deliveryDate: order.deliveryDate,
         priority: order.priority, delayState: order.currentDelay, customer: order.customer, stylist: order.stylist,
       })),

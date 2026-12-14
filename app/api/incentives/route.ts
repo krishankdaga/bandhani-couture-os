@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isApiError, requireUser } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
+import { storeScope } from "@/lib/scope";
 
 type IncentiveStat = { count: number; amount: number };
 const blankStat = (): IncentiveStat => ({ count: 0, amount: 0 });
@@ -14,10 +15,12 @@ export async function GET(request: NextRequest) {
   const user = await requireUser(request, "incentives.view");
   if (isApiError(user)) return user;
 
+  // Store-pinned staff only see incentives of colleagues in their own store.
+  const scope = storeScope(user);
   const [incentives, users] = await Promise.all([
-    prisma.incentive.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.incentive.findMany({ where: user.companyStatus === "OWNER" || !scope.storeId ? {} : { userId: { in: (await prisma.user.findMany({ where: scope, select: { id: true } })).map((u) => u.id) } }, orderBy: { createdAt: "desc" } }),
     prisma.user.findMany({
-      where: { active: true },
+      where: { active: true, ...scope },
       select: { id: true, name: true, role: true, incentiveAmount: true, store: { select: { name: true } } },
       orderBy: { name: "asc" },
     }),

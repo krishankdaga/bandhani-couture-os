@@ -6,6 +6,7 @@ import { writeAudit } from "@/lib/audit";
 import { syncDelayStates } from "@/lib/delay-sync";
 import { prisma } from "@/lib/prisma";
 import { storeScope } from "@/lib/scope";
+import { httpUrl } from "@/lib/validation";
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const user = await requireUser(request, "orders.view");
@@ -32,8 +33,8 @@ const editSchema = z.object({
   priority: z.nativeEnum(Priority).optional(),
   deliveryDate: z.string().date().optional(),
   measurements: z.object({ _custom: z.array(customMeasurementSchema).optional() }).catchall(z.string()).optional(),
-  customisations: z.array(z.string()).optional(),
-  referenceImages: z.array(z.string().url()).optional(),
+  customisations: z.array(z.string().max(200)).max(50).optional(),
+  referenceImages: z.array(httpUrl).max(20).optional(),
 });
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {

@@ -2,14 +2,14 @@ import { LeadStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { isApiError, requireUser } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
-import { LEAD_WRITE_ROLES } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { storeScope } from "@/lib/scope";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const user = await requireUser(request, "leads.convert");
   if (isApiError(user)) return user;
   const { id } = await context.params;
-  const lead = await prisma.lead.findUnique({ where: { id }, include: { customer: true } });
+  const lead = await prisma.lead.findFirst({ where: { id, ...storeScope(user) }, include: { customer: true } });
   if (!lead) return NextResponse.json({ error: "Lead not found" }, { status: 404 });
   if (lead.customer) return NextResponse.json({ customer: lead.customer });
 
