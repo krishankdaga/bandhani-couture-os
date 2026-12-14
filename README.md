@@ -142,6 +142,66 @@ Host-specific steps (Vercel, Render, Railway) are in the [Deployment checklist](
 | A page shows "Access denied" | That account isn't allowed to use the page. The owner can change it under **Employees** or **Roles & Access**. |
 | `createdb` or `pg_ctl`: command not found | Add PostgreSQL to your PATH as described in step 2. |
 
+## All npm scripts
+
+Run any of these from the project folder.
+
+**Running it on your computer**
+
+| Command | What it does |
+| --- | --- |
+| `npm run setup` | First time, and after pulling new code: installs everything and prepares the database and `.env` (see [Quick commands](#quick-commands)). Safe to repeat. |
+| `npm run up` | Starts the database and the website at <http://localhost:3000>. **Ctrl+C** stops the website and leaves the database running. |
+| `npm run down` | Stops the website and the database, wherever they were started. |
+| `npm run dev` | Starts only the website; the database must already be running. `up` runs this for you. Only one copy can run at a time. |
+| `npm run clean` | Deletes the build caches (`.next`, `.next-dev`, `.next-build`). Try it, with the website stopped, if the site behaves oddly after an update. |
+
+**Production**
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the production version into `.next-build`. |
+| `npm run start` | Serves that production build. Run `build` first. |
+
+**Checks and tests**
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Checks the TypeScript types across the whole project. |
+| `npm test` | Unit tests. They include access-coverage tests that fail if a page or API route is added without a permission check. No database or website needed. |
+| `npm run test:e2e` | Playwright browser tests. They need the website running, and they add test customers, stock and purchases, so [use a copy of the database](#testing-against-a-copy-of-the-database). |
+| `npm run test:security` | The security attack probe (see [Security model](#security-model)). It needs the website running, works only against `localhost`, and creates and removes its own test records, so [use a copy of the database](#testing-against-a-copy-of-the-database). |
+| `npm run lint` | Not set up yet: ESLint isn't installed, so this only asks how you'd like to configure it. `next lint` is also deprecated in Next.js 15.5. |
+
+**Database**
+
+| Command | What it does |
+| --- | --- |
+| `npm run seed` (same as `npm run db:seed`) | Loads the demo data. **It resets every demo account's password to `Password@123` and reactivates them**, which is why `setup` only runs it on an empty database. |
+| `npm run db:studio` | Opens Prisma Studio, a page in your browser for looking at and editing the data. |
+| `npm run db:generate` | Regenerates the Prisma database client. `setup` already does this. |
+| `npm run db:migrate` | For developers changing `prisma/schema.prisma`: creates a new migration and applies it. If the database doesn't match the migrations it can offer to wipe it, so to bring the tables up to date use `npm run setup` instead. |
+
+### Testing against a copy of the database
+
+The browser tests and the security probe write to the database. To keep your real data clean, run them against a throwaway copy:
+
+1. Run `npm run up`, then press **Ctrl+C**. The website stops and the database keeps running; a copy can only be made while nothing is using the database.
+2. Make the copy:
+
+   ```bash
+   createdb -T cbos cbos_test
+   ```
+
+3. Start the website on the copy:
+
+   ```bash
+   DATABASE_URL="postgresql://$(whoami)@localhost:5432/cbos_test?schema=public" npm run up
+   ```
+
+4. In a second terminal, run `npm run test:e2e` and/or `npm run test:security`.
+5. Press **Ctrl+C**, delete the copy with `dropdb cbos_test`, then run `npm run down`.
+
 ## Architecture
 
 ```
@@ -192,11 +252,7 @@ Next.js 15 App Router
 | Login | 10 failed attempts per account and 50 per address in 15 minutes return 429; unknown emails take the same time and message as wrong passwords. |
 | Exports | CSV cells starting with `= + - @` are neutralised against spreadsheet formula injection. |
 
-Run the probe against a local server (it creates and removes its own fixtures; use a disposable copy of the database):
-
-```bash
-APP_URL=http://localhost:3000 npm run test:security
-```
+Run the probe with `npm run test:security` while the website is running. It creates and removes its own test records, so run it against a [copy of the database](#testing-against-a-copy-of-the-database). To point it at a different address, set `APP_URL`.
 
 Rate-limit counters are kept in memory per server process; move them to a shared store such as Redis if the app is scaled to several instances. The audit is in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
 
@@ -212,8 +268,8 @@ Copy `.env.example` to `.env` and configure:
 - `GROQ_MODEL`: optional; defaults to `llama-3.1-8b-instant`.
 
 `GROQ_API_KEY` is read only by the server route and is never sent to the browser.
-After changing `.env`, stop and restart `npm run dev`; Next.js does not reload server environment variables reliably in an already-running process.
-For local development, `npm run dev` intentionally prefers the `.env` values for `GROQ_API_KEY` and `GROQ_MODEL` over stale exported shell values. Production continues to use the deployment platform environment.
+After changing `.env`, stop the website (Ctrl+C) and start it again with `npm run up`; Next.js does not reload server environment variables reliably in a running process.
+When it runs on your computer (`npm run up` or `npm run dev`), the website intentionally prefers the `.env` values for `GROQ_API_KEY` and `GROQ_MODEL` over stale exported shell values. Production continues to use the deployment platform environment.
 
 ## Demo users
 
@@ -251,13 +307,17 @@ Default roles: Owner, Store Manager, Stylist, Production Manager, Inventory Team
 
 ```bash
 npx prisma validate
-npx prisma generate
+npx prisma migrate status
 npm run typecheck
 npm test
 npm run build
-npx prisma migrate status
-APP_URL=http://localhost:3000 npm run test:e2e
-APP_URL=http://localhost:3000 npm run test:security
+```
+
+With the website running on a [copy of the database](#testing-against-a-copy-of-the-database):
+
+```bash
+npm run test:e2e
+npm run test:security
 ```
 
 ## Multi-profile test checklist
