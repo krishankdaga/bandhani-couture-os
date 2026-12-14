@@ -4,8 +4,10 @@ import { z } from "zod";
 import { isApiError, requireAnyPermission, requireUser, validationError } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { syncDelayStates } from "@/lib/delay-sync";
-import { ORDER_WRITE_ROLES } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { ownStoreViolation, storeScope } from "@/lib/scope";
+import { httpUrl } from "@/lib/validation";
 
 const STAGES = Object.values(ProductionStageType);
 const customMeasurementSchema = z.object({
@@ -20,7 +22,7 @@ const schema = z.object({
   customerId: z.string().min(1), stylistId: z.string().min(1), storeId: z.string().min(1),
   productionManagerId: z.string().min(1).optional().nullable(),
   orderValue: z.coerce.number().positive(), measurements: measurementsSchema,
-  customisations: z.array(z.string()).default([]), referenceImages: z.array(z.string().url()).default([]),
+  customisations: z.array(z.string().max(200)).max(50).default([]), referenceImages: z.array(httpUrl).max(20).default([]),
   priority: z.nativeEnum(Priority).default(Priority.NORMAL), deliveryDate: z.string().date(),
   stageOwners: z.record(z.string(), z.string()).default({}), stageVendors: z.record(z.string(), z.string()).default({}),
   // Optional advance captured at order creation — recorded as the first ADVANCE payment.
@@ -46,10 +48,14 @@ export async function GET(request: NextRequest) {
   // matches the live numbers on the dashboard and command center.
   await syncDelayStates();
   const orders = await prisma.order.findMany({
-    where: user.storeId && !["OWNER", "PARTNER"].includes(user.role) ? { storeId: user.storeId } : {},
+    where: storeScope(user),
     include: { customer: { select: { id: true, name: true, phone: true } }, stylist: { select: { id: true, name: true } }, productionManager: { select: { id: true, name: true } }, stages: { include: { owner: { select: { id: true, name: true } }, pardons: { include: { requestedBy: { select: { name: true } } }, orderBy: { createdAt: "desc" } } }, orderBy: { sequence: "asc" } } },
     orderBy: { createdAt: "desc" },
   });
+  // Production-only roles see the production view of an order, not its price.
+  if (!hasPermission(user, "orders.view")) {
+    return NextResponse.json({ orders: orders.map(({ orderValue: _value, ...order }) => order) });
+  }
   return NextResponse.json({ orders });
 }
 
@@ -58,6 +64,8 @@ export async function POST(request: NextRequest) {
   if (isApiError(user)) return user;
   try {
     const data = schema.parse(await request.json());
+    const violation = ownStoreViolation(user, data.storeId, "You can only create orders for your own store");
+    if (violation) return violation;
     const deliveryDate = new Date(data.deliveryDate);
     if (deliveryDate <= new Date()) throw new Error("Delivery date must be in the future");
     const order = await prisma.$transaction(async (tx) => {

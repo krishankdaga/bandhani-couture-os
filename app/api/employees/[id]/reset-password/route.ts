@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isApiError, requireOwner, validationError } from "@/lib/api";
+import { revokeUserSessions } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 
@@ -17,6 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!employee) return NextResponse.json({ error: "Employee not found" }, { status: 404 });
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 12) } });
+      await revokeUserSessions(tx, id, id === owner.id ? owner.sessionId : undefined);
       await writeAudit(tx, { userId: owner.id, action: "PASSWORD_RESET", entity: "Employee", entityId: id, metadata: { email: employee.email } });
     });
     return NextResponse.json({ success: true });

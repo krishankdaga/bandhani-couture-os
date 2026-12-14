@@ -1,12 +1,10 @@
-import { CompanyStatus, Role } from "@prisma/client";
-import { SignJWT, jwtVerify } from "jose";
+import { CompanyStatus, Prisma, Role } from "@prisma/client";
 import { cookies } from "next/headers";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { resolvePermissions } from "@/lib/permissions";
-
-const COOKIE_NAME = "cbos_session";
-const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET || "development-only-secret-change-me");
+import { SESSION_COOKIE, SESSION_TTL_SECONDS, sessionCookieOptions, signSessionToken, verifySessionToken } from "@/lib/session-token";
 
 export type SessionUser = {
   id: string;
@@ -19,40 +17,45 @@ export type SessionUser = {
   companyRoleName: string | null;
   storeId: string | null;
   permissions: string[];
+  /** Id of the session row this request is authenticated with. Server-side only. */
+  sessionId: string;
 };
 
-export async function createSessionToken(user: SessionUser) {
-  return new SignJWT(user)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("12h")
-    .sign(secret());
+/** The fields of SessionUser that are safe to hand to the browser. */
+export type PublicSessionUser = Omit<SessionUser, "sessionId">;
+export function publicUser({ sessionId: _sessionId, ...user }: SessionUser): PublicSessionUser {
+  return user;
 }
 
-async function verifyToken(token?: string): Promise<SessionUser | null> {
-  if (!token) return null;
-  try {
-    const { payload } = await jwtVerify(token, secret());
-    return payload as unknown as SessionUser;
-  } catch {
-    return null;
-  }
-}
+type Db = typeof prisma | Prisma.TransactionClient;
 
+/**
+ * Resolve the signed-in user for this request, or null. The token's signature
+ * and expiry are checked first, then the session row must exist, belong to the
+ * token's user, be unexpired and unrevoked, and the user must still be active.
+ * Permissions are rebuilt from the database every time.
+ */
 export async function getRequestUser(request?: NextRequest): Promise<SessionUser | null> {
-  const token = request?.cookies.get(COOKIE_NAME)?.value ?? (await cookies()).get(COOKIE_NAME)?.value;
-  const session = await verifyToken(token);
-  if (!session) return null;
+  const token = request ? request.cookies.get(SESSION_COOKIE)?.value : (await cookies()).get(SESSION_COOKIE)?.value;
+  const claims = await verifySessionToken(token);
+  if (!claims) return null;
 
-  const user = await prisma.user.findFirst({
-    where: { id: session.id, active: true },
+  const session = await prisma.session.findUnique({
+    where: { id: claims.sid },
     select: {
-      id: true, name: true, email: true, image: true, role: true, companyStatus: true, companyRoleId: true, storeId: true,
-      companyRole: { select: { name: true, permissions: { select: { permission: true } } } },
-      permissionOverrides: { select: { permission: true, granted: true } },
+      userId: true, expiresAt: true, revokedAt: true,
+      user: {
+        select: {
+          id: true, name: true, email: true, image: true, role: true, companyStatus: true, companyRoleId: true, storeId: true, active: true,
+          companyRole: { select: { name: true, permissions: { select: { permission: true } } } },
+          permissionOverrides: { select: { permission: true, granted: true } },
+        },
+      },
     },
   });
-  if (!user) return null;
+  if (!session || session.revokedAt || session.expiresAt <= new Date() || session.userId !== claims.sub || !session.user.active) return null;
+
+  const { user } = session;
   return {
     id: user.id,
     name: user.name,
@@ -63,6 +66,7 @@ export async function getRequestUser(request?: NextRequest): Promise<SessionUser
     companyRoleId: user.companyRoleId,
     companyRoleName: user.companyRole?.name ?? null,
     storeId: user.storeId,
+    sessionId: claims.sid,
     permissions: resolvePermissions({
       companyStatus: user.companyStatus,
       legacyRole: user.role,
@@ -72,7 +76,46 @@ export async function getRequestUser(request?: NextRequest): Promise<SessionUser
   };
 }
 
-export const authCookie = {
-  name: COOKIE_NAME,
-  options: { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 12 },
-};
+/** Per-render cached lookup for server components (layouts and page guards share one query). */
+export const getCurrentUser = cache(() => getRequestUser());
+
+/** Create a session row and set its signed cookie on the response. */
+export async function startSession(response: NextResponse, userId: string, request: NextRequest) {
+  const now = new Date();
+  // Housekeeping: drop this user's dead sessions so the table stays small.
+  await prisma.session.deleteMany({ where: { userId, OR: [{ expiresAt: { lt: now } }, { revokedAt: { not: null } }] } });
+  const session = await prisma.session.create({
+    data: {
+      userId,
+      expiresAt: new Date(now.getTime() + SESSION_TTL_SECONDS * 1000),
+      userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
+      ipAddress: clientIp(request).slice(0, 64),
+    },
+  });
+  response.cookies.set(SESSION_COOKIE, await signSessionToken({ sid: session.id, sub: userId }), sessionCookieOptions);
+  return session.id;
+}
+
+/** Revoke every live session of a user, optionally keeping one (the caller's own). */
+export async function revokeUserSessions(db: Db, userId: string, keepSessionId?: string) {
+  await db.session.updateMany({
+    where: { userId, revokedAt: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
+    data: { revokedAt: new Date() },
+  });
+}
+
+/** Revoke the session behind a token (logout). Invalid tokens are ignored. */
+export async function revokeSessionToken(token: string | undefined) {
+  const claims = await verifySessionToken(token);
+  if (!claims) return;
+  await prisma.session.updateMany({ where: { id: claims.sid, userId: claims.sub, revokedAt: null }, data: { revokedAt: new Date() } });
+}
+
+export function clearSessionCookie(response: NextResponse) {
+  response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
+}
+
+/** Best-effort client address for throttling and session records. */
+export function clientIp(request: NextRequest) {
+  return request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}

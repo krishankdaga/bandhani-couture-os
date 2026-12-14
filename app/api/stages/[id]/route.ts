@@ -4,8 +4,8 @@ import { z } from "zod";
 import { isApiError, requireUser, validationError } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { aggregateOrderDelay, calculateStageDelay } from "@/lib/delay";
-import { PRODUCTION_WRITE_ROLES } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { optionalStoreScope, storeScope } from "@/lib/scope";
 
 const schema = z.object({
   ownerId: z.string().nullable().optional(), vendorName: z.string().nullable().optional(),
@@ -20,8 +20,11 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   try {
     const { id } = await context.params;
     const input = schema.parse(await request.json());
-    const old = await prisma.productionStage.findUnique({ where: { id }, include: { pardons: { where: { status: "APPROVED" } } } });
+    const old = await prisma.productionStage.findFirst({ where: { id, order: storeScope(user) }, include: { pardons: { where: { status: "APPROVED" } } } });
     if (!old) return NextResponse.json({ error: "Production stage not found" }, { status: 404 });
+    if (input.ownerId && !(await prisma.user.findFirst({ where: { id: input.ownerId, active: true, ...optionalStoreScope(user) }, select: { id: true } }))) {
+      return NextResponse.json({ error: "Select an active team member" }, { status: 400 });
+    }
 
     const nextStatus = input.status ?? old.status;
     const dueDate = input.dueDate ? new Date(input.dueDate) : old.dueDate;

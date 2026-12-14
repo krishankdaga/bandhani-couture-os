@@ -31,7 +31,7 @@ test.describe("Owner", () => {
     await expect(page.getByRole("heading", { name: "Reports & Analytics" })).toBeVisible();
 
     // Store filter (owner-only) + date preset.
-    const storeSelect = page.locator("select", { hasText: "All Stores" });
+    const storeSelect = page.getByRole("button", { name: /All Stores/ });
     await expect(storeSelect).toBeVisible();
     await page.getByRole("button", { name: "30d" }).click();
 
@@ -140,16 +140,19 @@ test.describe.serial("Core workflows", () => {
   test("add customer + edit address", async ({ page }) => {
     await login(page, FX.owner.email);
     await navLink(page, "Customers").click();
-    await page.getByLabel("Customer Name").fill(`Smoke Customer ${tag}`);
-    await page.getByLabel("Phone").fill(`90000${tag}`);
-    await page.getByPlaceholder("Full customer address").fill("12 Test Lane");
-    await page.getByRole("button", { name: "Save Customer" }).click();
+    // Create-in-drawer: open the drawer, then fill the form inside it.
+    await page.getByRole("button", { name: "Add customer" }).first().click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByPlaceholder("Priya Sharma").fill(`Smoke Customer ${tag}`);
+    await drawer.getByPlaceholder("+91 98765 43210").fill(`90000${tag}`);
+    await drawer.getByPlaceholder("Full customer address").fill("12 Test Lane");
+    await drawer.getByRole("button", { name: "Add customer" }).click();
     await expect(page.getByText(`Smoke Customer ${tag}`).first()).toBeVisible();
 
     // Edit the address.
-    await page.getByRole("button", { name: "Edit" }).first().click();
-    await page.getByPlaceholder("Full customer address").fill("99 Updated Road");
-    await page.getByRole("button", { name: "Update Customer" }).click();
+    await page.getByRole("button", { name: "Edit contact" }).first().click();
+    await page.getByRole("dialog").getByPlaceholder("Full customer address").fill("99 Updated Road");
+    await page.getByRole("dialog").getByRole("button", { name: "Save customer" }).click();
     await expect(page.getByText("99 Updated Road").first()).toBeVisible();
   });
 

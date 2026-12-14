@@ -21,6 +21,11 @@ const libreBaskerville = Libre_Baskerville({
   style: ["normal", "italic"],
 });
 
+// Every page is rendered per request: the Content-Security-Policy nonce set in
+// middleware.ts can only be applied to Next.js's scripts at request time, and
+// all pages are private anyway.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { default: "Bandhani / Siddhartha Daga", template: "%s | Bandhani / Siddhartha Daga" },
   description: "Bandhani / Siddhartha Daga — Couture Operating System",

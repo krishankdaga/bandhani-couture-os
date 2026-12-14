@@ -11,12 +11,13 @@ Browser (React 19 client components)
    │  fetch() via lib/client.ts
    ▼
 Next.js 15 App Router
-   ├─ middleware.ts         redirects to /login when there is no session cookie
-   ├─ app/(app)/*           24 pages: dashboard, orders, production, inventory, ...
+   ├─ middleware.ts         verifies the signed session token, blocks cross-site writes, sets CSP
+   ├─ app/(app)/*/page.tsx  23 server-guarded pages (guardedPage) rendering a client view.tsx
    ├─ app/(auth)/login      sign-in page
    └─ app/api/*/route.ts    65 route handlers that authorise the caller themselves
           │
-          ├─ lib/auth.ts         verifies the signed JWT cookie, reloads the user from the DB
+          ├─ lib/auth.ts         checks the session row on every request, reloads the user from the DB
+          ├─ lib/page-access.ts  one table of who may open each page (server guard + client shell)
           ├─ lib/permissions.ts  turns role + per-user overrides into a permission list
           ├─ lib/scope.ts        limits non-owners to their own store's records
           └─ lib/prisma.ts       Prisma client
@@ -25,18 +26,41 @@ Next.js 15 App Router
             PostgreSQL (25 Prisma models)
 ```
 
-- **Most pages** are client components that load their data from the API, usually in parallel with `Promise.all`.
+- **Every page is guarded on the server.** Each `page.tsx` is a thin server component, `return guardedPage("/orders", () => <View />)`, and the actual UI lives in the client `view.tsx` next to it. The page is only created after the check passes, so a denied user receives the Access Denied screen and nothing of the page. Guards live in `page.tsx` rather than `layout.tsx` because Next.js renders layouts and pages in parallel, so a layout check cannot stop a page from being sent.
+- **Most page views** are client components that load their data from the API, usually in parallel with `Promise.all`.
 - **Every API route checks access on the server** (apart from login, logout and the health check). The sidebar hides modules a user can't use, but that is only convenience; the real check is `requireUser(request, "orders.edit")` (see `lib/api.ts`) at the top of each handler.
 - **Shared UI** lives in `components/`: the slide-in `Drawer`, `ConfirmDialog`, toasts, the `Cmd+K` global search and the notification centre.
 
 ## Key design decisions
 
-- **Permissions are re-read on every request.** The JWT only proves who you are. Your permissions are loaded fresh from the database each time, so when the owner changes a role or deactivates someone, it takes effect on their next click instead of when the 12-hour token expires. The trade-off is one extra query per request, which is fine at this scale.
+- **Sessions are server-side and revocable.** The cookie is a signed JWT that carries only a session id; the `Session` row is checked on every request. Logout, a password change (other devices), an owner password reset, deactivation or a change of sign-in email revoke sessions immediately, so a copied cookie stops working.
+- **Permissions are re-read on every request.** The JWT only proves which session you are using. Your permissions are loaded fresh from the database each time, so when the owner changes a role or deactivates someone, it takes effect on their next click instead of when the 12-hour token expires. The trade-off is one extra query per request, which is fine at this scale.
 - **Roles plus per-user overrides.** A role gives a default set of permissions; an override can grant or remove a single permission for one employee. `resolvePermissions` applies the role first, then the overrides, and returns the list in a fixed order so it's easy to test.
 - **Store scoping is enforced in the query, not the UI.** `storeScope(user)` is spread into Prisma `where` clauses, so a store manager can't see another store's data even by calling the API directly.
 - **Search is fast and safe.** The search box waits 250 ms after typing stops, cancels the previous request with an `AbortController`, and the API runs the five entity searches in parallel, returns at most six results each, selects only the fields shown, and skips any entity the user has no permission to view.
 - **Accessible drawers and dialogs instead of native `confirm()` / `prompt()`.** The drawer traps focus, closes on Escape, locks page scroll and returns focus to the button that opened it.
-- **Tests gate each release:** `tsc --noEmit`, unit tests for permissions, delays, CSV and navigation (`npm test`), and Playwright end-to-end smoke tests (`npm run test:e2e`).
+- **Tests gate each release:** `tsc --noEmit`, unit tests for permissions, delays, CSV, navigation, sessions and access coverage (`npm test`; it fails if a page or API route is added without a guard), Playwright end-to-end smoke and security tests (`npm run test:e2e`), and the security probe (`npm run test:security`).
+
+## Security model
+
+| Layer | What it enforces |
+| --- | --- |
+| `middleware.ts` | Every API except login, logout and health needs a validly signed session token (else 401); pages redirect to `/login`. Non-GET API calls from another origin are refused (CSRF). Bodies over 1 MB are refused. A per-request nonce-based Content-Security-Policy. |
+| `next.config.ts` | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, HSTS in production, no `X-Powered-By`. |
+| `lib/auth.ts` + `Session` table | Session must exist, match the token's user, be unexpired and unrevoked, and the user must be active. |
+| `components/page-guard.tsx` | Server-side page access from `lib/page-access.ts`; owner-only pages (Employees, Roles, Data Health) stay owner-only even with permission overrides. |
+| `lib/api.ts` | `requireUser(request, "<permission>")` / `requireOwner` at the top of every handler. |
+| `lib/scope.ts` | Store-pinned staff can only read and write their own store's leads, orders, stages, pardons, inventory, purchases, incentives, store revenue and audit trail; they cannot move records to another store. |
+| Login | 10 failed attempts per account and 50 per address in 15 minutes return 429; unknown emails take the same time and message as wrong passwords. |
+| Exports | CSV cells starting with `= + - @` are neutralised against spreadsheet formula injection. |
+
+Run the probe against a local server (it creates and removes its own fixtures; use a disposable copy of the database):
+
+```bash
+APP_URL=http://localhost:3000 npm run test:security
+```
+
+Rate-limit counters are kept in memory per server process; move them to a shared store such as Redis if the app is scaled to several instances. The audit is in [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
 
 Design notes, QA reports and roadmaps are in [`docs/`](docs/).
 
@@ -45,7 +69,7 @@ Design notes, QA reports and roadmaps are in [`docs/`](docs/).
 Copy `.env.example` to `.env` and configure:
 
 - `DATABASE_URL`: PostgreSQL connection string.
-- `AUTH_SECRET`: long random secret used to sign the JWT session cookie.
+- `AUTH_SECRET`: random secret used to sign the session cookie. Generate one with `openssl rand -base64 48`. It is required (there is no built-in fallback); production refuses to start with fewer than 32 characters, and development warns.
 - `GROQ_API_KEY`: optional; required for the owner-only Bandhani Assistant.
 - `GROQ_MODEL`: optional; defaults to `llama-3.1-8b-instant`.
 
@@ -118,6 +142,8 @@ npm run typecheck
 npm test
 npm run build
 npx prisma migrate status
+APP_URL=http://localhost:3000 npm run test:e2e
+APP_URL=http://localhost:3000 npm run test:security
 ```
 
 ## Multi-profile test checklist
@@ -148,13 +174,14 @@ Required environment variables on every platform:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Production PostgreSQL connection string with SSL settings required by the provider. |
-| `AUTH_SECRET` | Yes | Long random value, ideally 32+ bytes. Changing it signs out all users. |
+| `AUTH_SECRET` | Yes | At least 32 characters (`openssl rand -base64 48`). The app refuses to run in production without it. Changing it signs out all users. |
 | `GROQ_API_KEY` | No | Enables AI-written Bandhani Assistant responses. Local live summaries work without it. |
 | `GROQ_MODEL` | No | Groq model override; defaults to `llama-3.1-8b-instant`. |
 
 Common production checks:
 
 - Use Node.js 20 or newer and run `npm ci`.
+- Serve over HTTPS: the session cookie is `Secure` in production and HSTS is sent.
 - Run `npx prisma migrate deploy` once per release before the new app handles traffic.
 - Never run `prisma migrate reset` against a production database.
 - Use `npm run build` as the build command and `npm run start` as the start command.

@@ -3,7 +3,6 @@ import { PurchaseStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isApiError, requireUser, validationError } from "@/lib/api";
-import { PURCHASE_ROLES } from "@/lib/phase2-permissions";
 import { prisma } from "@/lib/prisma";
 import { optionalStoreScope } from "@/lib/scope";
 import { writeAudit } from "@/lib/audit";
@@ -21,7 +20,7 @@ const schema = z.object({
   status: z.nativeEnum(PurchaseStatus).default(PurchaseStatus.REQUESTED),
   expectedDate: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
-  lines: z.array(lineSchema).min(1),
+  lines: z.array(lineSchema).min(1).max(200),
 });
 
 export async function GET(request: NextRequest) {

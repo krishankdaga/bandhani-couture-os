@@ -98,6 +98,10 @@ export async function PATCH(
     if (!existing) {
       return NextResponse.json({ error: "Customer not found" }, { status: 404 });
     }
+    // Customers are shared across stores, but only the owner may change which store a customer belongs to.
+    if (data.storeId !== undefined && data.storeId !== existing.storeId && user.companyStatus !== "OWNER") {
+      return NextResponse.json({ error: "Only the owner can move a customer to another store" }, { status: 403 });
+    }
 
     const customer = await prisma.$transaction(async (tx) => {
       const updated = await tx.customer.update({

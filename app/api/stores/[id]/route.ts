@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isApiError, requireOwner, requireUser, validationError } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { isStorePinned } from "@/lib/scope";
 
 const patchSchema = z.object({
   name: z.string().min(2).max(100),
@@ -13,6 +14,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const user = await requireUser(request, "settings.view");
   if (isApiError(user)) return user;
   const { id } = await context.params;
+  // Store detail includes revenue; store-pinned staff may only open their own store.
+  if (isStorePinned(user) && id !== user.storeId) return NextResponse.json({ error: "Store not found" }, { status: 404 });
 
   const [store, employees, orders] = await Promise.all([
     prisma.store.findUnique({ where: { id } }),
