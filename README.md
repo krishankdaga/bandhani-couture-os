@@ -4,6 +4,130 @@
 
 Internal ERP for couture CRM, orders, production, inventory, purchases, pricing, reports, incentives, WhatsApp workflows, employees, and role-based access.
 
+## Running the website (step by step)
+
+### What you need
+
+- A Mac with [Homebrew](https://brew.sh). Other systems work too; install the same tools their own way.
+- Node.js 20 or newer. Check with `node -v`.
+- PostgreSQL 15: `brew install postgresql@15`.
+
+### First time only
+
+1. **Get the code and install its packages.**
+
+   ```bash
+   git clone https://github.com/krishankdaga/bandhani-couture-os.git
+   cd bandhani-couture-os
+   npm install
+   ```
+
+2. **Start the database.**
+
+   ```bash
+   pg_ctl -D "$(brew --prefix)/var/postgresql@15" -l "$(brew --prefix)/var/log/postgresql@15.log" start
+   ```
+
+   If the terminal says `pg_ctl: command not found`, run `echo 'export PATH="$(brew --prefix)/opt/postgresql@15/bin:$PATH"' >> ~/.zshrc`, open a new terminal and try again.
+
+3. **Create an empty database** called `cbos`:
+
+   ```bash
+   createdb cbos
+   ```
+
+4. **Create your settings file, `.env`.** These three commands copy the template, put your Mac username in the database address, and generate a strong random `AUTH_SECRET`:
+
+   ```bash
+   cp .env.example .env
+   sed -i '' "s|YOUR_MAC_USERNAME|$(whoami)|" .env
+   sed -i '' "s|^AUTH_SECRET=.*|AUTH_SECRET=\"$(openssl rand -base64 48)\"|" .env
+   ```
+
+   `.env` is never committed to git. Keep it private. Optionally add a `GROQ_API_KEY` to it to enable the Bandhani Assistant (see [Required environment](#required-environment)).
+
+5. **Create the tables and load the demo data.**
+
+   ```bash
+   npx prisma migrate deploy
+   npx prisma generate
+   npm run seed
+   ```
+
+   The seed is safe to run again: it adds missing demo records and never deletes business data. The app itself never migrates, resets or seeds the database on startup.
+
+### Every time you run it
+
+1. Start the database (the `pg_ctl ... start` command from step 2).
+2. Start the website:
+
+   ```bash
+   npm run dev
+   ```
+
+3. Open <http://localhost:3000> and sign in, for example as `owner@cbos.local` with password `Password@123`. All demo accounts are listed under [Demo users](#demo-users).
+
+Pages reload by themselves when you change the code. After editing `.env`, stop the website and start it again.
+
+### Stopping it
+
+1. Press **Ctrl+C** in the terminal where `npm run dev` is running.
+2. Stop the database:
+
+   ```bash
+   pg_ctl -D "$(brew --prefix)/var/postgresql@15" stop
+   ```
+
+The database does not start on its own when the Mac restarts, so start it again (step 2 above) next time.
+
+### After pulling new code
+
+With the database running, bring packages and tables up to date before starting the website:
+
+```bash
+npm install
+npx prisma migrate deploy
+npx prisma generate
+```
+
+If you skip `migrate deploy` after an update that adds a table, sign-in can stop working.
+
+### Trying the production version on your computer
+
+Stop `npm run dev` first (both use port 3000), then:
+
+```bash
+npm run build
+npm run start
+```
+
+Production mode refuses to start if `AUTH_SECRET` is shorter than 32 characters. Its sign-in cookie needs HTTPS everywhere except `http://localhost`.
+
+### Putting it online
+
+1. Create a PostgreSQL database with your host and set `DATABASE_URL` to its address.
+2. Set `AUTH_SECRET` in the host's environment settings to a **new** value from `openssl rand -base64 48`. Don't reuse your local one.
+3. Back up the database, then run `npx prisma migrate deploy` against it before each new version goes live.
+4. Build with `npm ci && npx prisma generate && npm run build` and start with `npm run start`.
+5. Serve the site over HTTPS only.
+6. Don't use the demo accounts online: their password is published in this README. Create the real owner account and remove the `@cbos.local` users, or change their passwords.
+
+Host-specific steps (Vercel, Render, Railway) are in the [Deployment checklist](#deployment-checklist).
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| Sign-in says "Sign in is temporarily unavailable", and the terminal shows `Login error` with `Can't reach database server` | The database isn't running. Start it (step 2). |
+| The same message, but the terminal mentions the `Session` table | The tables are out of date. Run `npx prisma migrate deploy`. |
+| `AUTH_SECRET is not set` | Add it to `.env` (step 4), then restart the website. |
+| A warning that `AUTH_SECRET is shorter than 32 characters` | Replace it with a fresh value: run the second `sed` command from step 4. |
+| "development server is already running (PID …)" | It's already running in another terminal. Use that one, or stop it with Ctrl+C first. |
+| Another program is using port 3000 | Run `PORT=3001 npm run dev` and open <http://localhost:3001>. |
+| "Too many failed sign-in attempts" | 10 wrong passwords lock that account for 15 minutes. Wait, or on your own computer just restart `npm run dev`. |
+| A page shows "Access denied" | That account isn't allowed to use the page. The owner can change it under **Employees** or **Roles & Access**. |
+| `createdb` or `pg_ctl`: command not found | Add PostgreSQL to your PATH as described in step 2. |
+
 ## Architecture
 
 ```
@@ -76,30 +200,6 @@ Copy `.env.example` to `.env` and configure:
 `GROQ_API_KEY` is read only by the server route and is never sent to the browser.
 After changing `.env`, stop and restart `npm run dev`; Next.js does not reload server environment variables reliably in an already-running process.
 For local development, `npm run dev` intentionally prefers the `.env` values for `GROQ_API_KEY` and `GROQ_MODEL` over stale exported shell values. Production continues to use the deployment platform environment.
-
-## Local setup
-
-Install Node.js 20+ and PostgreSQL 15+, create the database, then run:
-
-```bash
-npm install
-npx prisma migrate dev
-npx prisma generate
-npm run seed
-npm run dev
-```
-
-For production or CI deployment, apply committed migrations without creating new ones:
-
-```bash
-npm ci
-npx prisma migrate deploy
-npx prisma generate
-npm run build
-npm run start
-```
-
-The seed is idempotent and does not delete business data. It must be run explicitly; app startup never migrates, resets, or seeds PostgreSQL.
 
 ## Demo users
 
@@ -193,7 +293,7 @@ Common production checks:
 1. Import the repository and set the framework preset to Next.js.
 2. Add all required environment variables for Production and Preview as appropriate.
 3. Apply migrations from a trusted release machine or CI job with `npx prisma migrate deploy` before promoting the deployment.
-4. Keep the build command as `npm run build`. Do not put destructive or development migrations in the Vercel build command.
+4. Set the build command to `npx prisma generate && npm run build`, so Vercel's build cache can't leave an outdated database client. Do not put destructive or development migrations in the Vercel build command.
 
 ### Render
 
