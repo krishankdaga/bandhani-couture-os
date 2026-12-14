@@ -6,6 +6,20 @@ Internal ERP for couture CRM, orders, production, inventory, purchases, pricing,
 
 ## Running the website (step by step)
 
+### Quick commands
+
+Three commands do everything:
+
+| Command | When | What it does |
+| --- | --- | --- |
+| `npm run setup` | The first time, and after pulling new code | Installs packages, starts the database, creates the database and `.env` (with a strong `AUTH_SECRET`) if they are missing, updates the tables, and loads the demo data into an empty database. Safe to run again: it never resets your data, and it changes `.env` only to replace a missing or weak `AUTH_SECRET`. |
+| `npm run up` | Every time you want to use the site | Starts the database and the website at <http://localhost:3000>. Press **Ctrl+C** to stop the website. |
+| `npm run down` | When you're finished | Stops the website and the database. |
+
+Then sign in as `owner@cbos.local` with password `Password@123` (all accounts are listed under [Demo users](#demo-users)).
+
+The sections below do the same steps by hand.
+
 ### What you need
 
 - A Mac with [Homebrew](https://brew.sh). Other systems work too; install the same tools their own way.
@@ -118,13 +132,13 @@ Host-specific steps (Vercel, Render, Railway) are in the [Deployment checklist](
 
 | What you see | What to do |
 | --- | --- |
-| Sign-in says "Sign in is temporarily unavailable", and the terminal shows `Login error` with `Can't reach database server` | The database isn't running. Start it (step 2). |
-| The same message, but the terminal mentions the `Session` table | The tables are out of date. Run `npx prisma migrate deploy`. |
-| `AUTH_SECRET is not set` | Add it to `.env` (step 4), then restart the website. |
-| A warning that `AUTH_SECRET is shorter than 32 characters` | Replace it with a fresh value: run the second `sed` command from step 4. |
-| "development server is already running (PID …)" | It's already running in another terminal. Use that one, or stop it with Ctrl+C first. |
-| Another program is using port 3000 | Run `PORT=3001 npm run dev` and open <http://localhost:3001>. |
-| "Too many failed sign-in attempts" | 10 wrong passwords lock that account for 15 minutes. Wait, or on your own computer just restart `npm run dev`. |
+| Sign-in says "Sign in is temporarily unavailable", and the terminal shows `Login error` with `Can't reach database server` | The database isn't running. Run `npm run up`, or start it by hand (step 2). |
+| The same message, but the terminal mentions the `Session` table | The tables are out of date. Run `npm run setup`. |
+| `AUTH_SECRET is not set` | Run `npm run setup` (it generates one), then start the website again. |
+| A warning that `AUTH_SECRET is shorter than 32 characters` | Run `npm run setup`: it replaces a short secret with a strong one. |
+| "development server is already running (PID …)" | It's already running somewhere. Use it at <http://localhost:3000>, or run `npm run down` first. |
+| Another program is using port 3000 | Run `PORT=3001 npm run up` and open <http://localhost:3001>. |
+| "Too many failed sign-in attempts" | 10 wrong passwords lock that account for 15 minutes. Wait, or on your own computer run `npm run down` and then `npm run up`. |
 | A page shows "Access denied" | That account isn't allowed to use the page. The owner can change it under **Employees** or **Roles & Access**. |
 | `createdb` or `pg_ctl`: command not found | Add PostgreSQL to your PATH as described in step 2. |
 

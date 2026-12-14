@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "setup": "node scripts/local.mjs setup",
+    "up": "node scripts/local.mjs up",
+    "down": "node scripts/local.mjs down",
     "clean": "node scripts/clean-next.mjs",
     "dev": "node scripts/start-dev.mjs",
     "build": "node scripts/clean-next.mjs .next-build && NEXT_DIST_DIR=.next-build next build",
