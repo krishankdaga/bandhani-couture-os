@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
-import { Download, Plus } from "lucide-react";
 import { api, money, toast } from "@/lib/client";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Drawer } from "@/components/drawer";
@@ -163,22 +162,21 @@ export default function InventoryPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Phase 2 unlocked"
         title="Inventory"
         description="Track fabrics, accessories, packaging and finished stock."
         action={
           <div className="flex items-center gap-2">
-            <a href="/api/export/inventory" className="btn-secondary flex items-center gap-2"><Download size={16} />Export CSV</a>
-            <button type="button" onClick={openCreate} className="btn-primary flex items-center gap-2"><Plus size={16} />Add item</button>
+            <a href="/api/export/inventory" className="btn-secondary">Export CSV</a>
+            <button type="button" onClick={openCreate} className="btn-primary">Add item</button>
           </div>
         }
       />
-      <div className="card mb-5 p-4"><div className="mb-3"><h2 className="font-semibold">Find inventory</h2><p className="text-xs text-stone-500">Search stock, focus on low quantities, or sort by value.</p></div><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5"><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search SKU, name or category"/><Select value={categoryFilter} onChange={setCategoryFilter} ariaLabel="Filter by category" options={[{ value: "ALL", label: "All categories" }, ...categories.map((item) => ({ value: item, label: item }))]} /><Select value={movementFilter} onChange={setMovementFilter} searchable={false} ariaLabel="Filter by movement" options={[{ value: "ALL", label: "All movements" }, { value: "IN", label: "Stock In" }, { value: "OUT", label: "Stock Out" }, { value: "ADJUSTMENT", label: "Adjustment" }]} /><Select value={sort} onChange={setSort} searchable={false} ariaLabel="Sort" options={[{ value: "NEWEST", label: "Newest" }, { value: "NAME", label: "Name" }, { value: "QUANTITY", label: "Quantity: low to high" }, { value: "VALUE", label: "Stock value: high to low" }]} /><label className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 normal-case tracking-normal"><input type="checkbox" className="h-4 w-4" checked={lowOnly} onChange={(e)=>setLowOnly(e.target.checked)}/><span className="text-sm">Low stock only</span></label></div><p className="mt-3 text-xs text-stone-500">Showing {filteredItems.length} of {items.length} items.</p></div>
+      <div className="card mb-5 p-4"><div className="mb-3"><h2 className="section-title">Find inventory</h2><p className="text-xs text-muted">Search stock, focus on low quantities, or sort by value.</p></div><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5"><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search SKU, name or category"/><Select value={categoryFilter} onChange={setCategoryFilter} ariaLabel="Filter by category" options={[{ value: "ALL", label: "All categories" }, ...categories.map((item) => ({ value: item, label: item }))]} /><Select value={movementFilter} onChange={setMovementFilter} searchable={false} ariaLabel="Filter by movement" options={[{ value: "ALL", label: "All movements" }, { value: "IN", label: "Stock in" }, { value: "OUT", label: "Stock out" }, { value: "ADJUSTMENT", label: "Adjustment" }]} /><Select value={sort} onChange={setSort} searchable={false} ariaLabel="Sort" options={[{ value: "NEWEST", label: "Newest" }, { value: "NAME", label: "Name" }, { value: "QUANTITY", label: "Quantity: low to high" }, { value: "VALUE", label: "Stock value: high to low" }]} /><label className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 normal-case tracking-normal"><input type="checkbox" className="h-4 w-4" checked={lowOnly} onChange={(e)=>setLowOnly(e.target.checked)}/><span className="text-sm">Low stock only</span></label></div><p className="mt-3 text-xs text-muted">Showing {filteredItems.length} of {items.length} items.</p></div>
 
       <div className="card overflow-hidden">
           <div className="border-b border-stone-100 px-5 py-4">
-            <h2 className="text-lg font-semibold">Records</h2>
-            <p className="text-sm text-stone-500">{filteredItems.length} matching records</p>
+            <h2 className="section-title">Records</h2>
+            <p className="text-sm text-muted">{filteredItems.length} matching records</p>
           </div>
 
           <div className="divide-y divide-stone-100">
@@ -193,34 +191,28 @@ export default function InventoryPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">{item.name}</h3>
+                        <h3 className="font-medium">{item.name}</h3>
                         {lowStock && (
-                          <span className="rounded-full bg-red-50 px-2 py-1 text-xs font-bold text-red-700">
-                            LOW STOCK
-                          </span>
+                          <span className="badge bg-red-50 text-red-700">Low stock</span>
                         )}
                       </div>
-                      <p className="mt-1 text-sm text-stone-500">
-                        {item.sku} · {item.category}
+                      <p className="mt-1 text-sm text-muted">
+                        {item.sku}{item.category ? `, ${item.category}` : ""}
                       </p>
                     </div>
 
                     <div className="flex flex-col items-end gap-1">
-                      <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold text-stone-700">
-                        {String(item.quantity)} {item.unit} on hand
-                      </span>
+                      <span className="text-sm font-medium tabular-nums">{String(item.quantity)} {item.unit} on hand</span>
                       {Number(item.shortage) > 0 && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
-                          SHORT {Number(item.shortage)} {item.unit}
-                        </span>
+                        <span className="badge bg-amber-50 text-amber-800">Short by {Number(item.shortage)} {item.unit}</span>
                       )}
                     </div>
                   </div>
 
-                  <div className="mt-3 grid gap-2 rounded-xl bg-stone-50 p-3 text-sm md:grid-cols-3">
-                    <p><span className="text-stone-400">Reserved:</span> <span className="font-semibold">{Number(item.reserved ?? 0)} {item.unit}</span></p>
-                    <p><span className="text-stone-400">Available:</span> <span className={`font-semibold ${Number(item.available ?? 0) < 0 ? "text-amber-700" : "text-emerald-700"}`}>{Number(item.available ?? 0)} {item.unit}</span></p>
-                    <p><span className="text-stone-400">Consumed:</span> <span className="font-semibold">{Number(item.consumed ?? 0)} {item.unit}</span></p>
+                  <div className="mt-3 grid gap-2 rounded-lg bg-stone-50 p-3 text-sm md:grid-cols-3">
+                    <p><span className="text-muted">Reserved:</span> <span className="font-semibold">{Number(item.reserved ?? 0)} {item.unit}</span></p>
+                    <p><span className="text-muted">Available:</span> <span className={`font-semibold ${Number(item.available ?? 0) < 0 ? "text-amber-700" : "text-emerald-700"}`}>{Number(item.available ?? 0)} {item.unit}</span></p>
+                    <p><span className="text-muted">Consumed:</span> <span className="font-semibold">{Number(item.consumed ?? 0)} {item.unit}</span></p>
                   </div>
 
                   <div className="mt-2 grid gap-2 text-sm text-stone-600 md:grid-cols-3">
@@ -247,7 +239,7 @@ export default function InventoryPage() {
             })}
 
             {filteredItems.length === 0 && (
-              <div className="p-8 text-center text-sm text-stone-500">No inventory matches these filters. Clear filters or add a new item.</div>
+              <div className="p-8 text-center text-sm text-muted">No inventory matches these filters. Clear filters or add a new item.</div>
             )}
           </div>
       </div>
@@ -260,25 +252,25 @@ export default function InventoryPage() {
         footer={
           <div className="flex justify-end gap-2">
             <button type="button" onClick={closeForm} className="btn-secondary btn-sm">Cancel</button>
-            <button form="inventory-form" className="btn-primary btn-sm flex items-center gap-1.5"><Plus size={14} />{editingId ? "Save changes" : "Add item"}</button>
+            <button form="inventory-form" className="btn-primary btn-sm">{editingId ? "Save changes" : "Add item"}</button>
           </div>
         }
       >
         <form id="inventory-form" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           <Input label="SKU" value={form.sku} onChange={(v) => setForm({ ...form, sku: v })} />
-          <Input label="Item Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+          <Input label="Item name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">Category</span>
+            <span className="text-xs font-medium text-muted">Category</span>
             <Select className="mt-1" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={categories.map((c) => ({ value: c, label: c }))} />
           </label>
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">Unit</span>
+            <span className="text-xs font-medium text-muted">Unit</span>
             <Select className="mt-1" value={UNITS.includes(form.unit) ? form.unit : "pcs"} onChange={(v) => setForm({ ...form, unit: v })} options={UNITS.map((u) => ({ value: u, label: u }))} />
           </label>
-          {!editingId && <Input label="Opening Quantity" type="number" value={form.quantity} onChange={(v) => setForm({ ...form, quantity: Number(v) })} />}
-          <Input label="Reorder Level" type="number" value={form.reorderAt} onChange={(v) => setForm({ ...form, reorderAt: v })} />
-          <Input label="Cost Price" type="number" value={form.costPrice} onChange={(v) => setForm({ ...form, costPrice: v })} />
-          <Input label="Selling Price" type="number" value={form.sellingPrice} onChange={(v) => setForm({ ...form, sellingPrice: v })} />
+          {!editingId && <Input label="Opening quantity" type="number" value={form.quantity} onChange={(v) => setForm({ ...form, quantity: Number(v) })} />}
+          <Input label="Reorder level" type="number" value={form.reorderAt} onChange={(v) => setForm({ ...form, reorderAt: v })} />
+          <Input label="Cost price" type="number" value={form.costPrice} onChange={(v) => setForm({ ...form, costPrice: v })} />
+          <Input label="Selling price" type="number" value={form.sellingPrice} onChange={(v) => setForm({ ...form, sellingPrice: v })} />
           <div className="sm:col-span-2"><Input label="Notes" value={form.notes} onChange={(v) => setForm({ ...form, notes: v })} /></div>
         </form>
       </Drawer>
@@ -287,21 +279,21 @@ export default function InventoryPage() {
         open={!!movementItemId}
         onClose={() => setMovementItemId(null)}
         title="Stock movement"
-        description={movementItem ? `${movementItem.sku} · ${movementItem.name}` : undefined}
+        description={movementItem ? `${movementItem.sku}, ${movementItem.name}` : undefined}
         footer={<div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={() => setMovementItemId(null)}>Cancel</button><button form="movement-form" className="btn-primary">Save movement</button></div>}
       >
         {movementItem && (
           <>
-            <div className="mb-5 grid grid-cols-3 gap-2 rounded-xl bg-stone-50 p-3 text-sm">
-              <p><span className="text-stone-400">On hand</span><br /><span className="numeral text-lg">{Number(movementItem.quantity)}</span> {movementItem.unit}</p>
-              <p><span className="text-stone-400">Available</span><br /><span className={`numeral text-lg ${Number(movementItem.available ?? 0) < 0 ? "text-amber-700" : "text-emerald-700"}`}>{Number(movementItem.available ?? 0)}</span> {movementItem.unit}</p>
-              <p><span className="text-stone-400">Reserved</span><br /><span className="numeral text-lg">{Number(movementItem.reserved ?? 0)}</span> {movementItem.unit}</p>
+            <div className="mb-5 grid grid-cols-3 gap-2 rounded-lg bg-stone-50 p-3 text-sm">
+              <p><span className="text-muted">On hand</span><br /><span className="numeral text-lg">{Number(movementItem.quantity)}</span> {movementItem.unit}</p>
+              <p><span className="text-muted">Available</span><br /><span className={`numeral text-lg ${Number(movementItem.available ?? 0) < 0 ? "text-amber-700" : "text-emerald-700"}`}>{Number(movementItem.available ?? 0)}</span> {movementItem.unit}</p>
+              <p><span className="text-muted">Reserved</span><br /><span className="numeral text-lg">{Number(movementItem.reserved ?? 0)}</span> {movementItem.unit}</p>
             </div>
             <form id="movement-form" onSubmit={saveMovement} className="grid gap-4 sm:grid-cols-2">
-              <div><label htmlFor="movement-type">Type</label><Select id="movement-type" value={movement.type} onChange={(v) => setMovement({ ...movement, type: v })} searchable={false} options={[{ value: "IN", label: "Stock In" }, { value: "OUT", label: "Stock Out" }, { value: "ADJUSTMENT", label: "Adjustment" }]} /></div>
+              <div><label htmlFor="movement-type">Type</label><Select id="movement-type" value={movement.type} onChange={(v) => setMovement({ ...movement, type: v })} searchable={false} options={[{ value: "IN", label: "Stock in" }, { value: "OUT", label: "Stock out" }, { value: "ADJUSTMENT", label: "Adjustment" }]} /></div>
               <div><label htmlFor="movement-qty">Quantity</label><input id="movement-qty" type="number" placeholder="Quantity" value={movement.quantity} onChange={(e) => setMovement({ ...movement, quantity: Number(e.target.value) })} /></div>
               <div className="sm:col-span-2"><label htmlFor="movement-reason">Reason</label><input id="movement-reason" placeholder="Reason" value={movement.reason} onChange={(e) => setMovement({ ...movement, reason: e.target.value })} /></div>
-              <div className="sm:col-span-2"><label htmlFor="movement-ref">Reference <span className="font-normal text-stone-400">(optional)</span></label><input id="movement-ref" placeholder="Reference" value={movement.reference} onChange={(e) => setMovement({ ...movement, reference: e.target.value })} /></div>
+              <div className="sm:col-span-2"><label htmlFor="movement-ref">Reference <span className="font-normal text-muted">(optional)</span></label><input id="movement-ref" placeholder="Reference" value={movement.reference} onChange={(e) => setMovement({ ...movement, reference: e.target.value })} /></div>
             </form>
           </>
         )}
@@ -323,7 +315,7 @@ function Input({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+      <span className="text-xs font-medium text-muted">
         {label}
       </span>
       <input

@@ -1,21 +1,14 @@
+import { humanize } from "@/lib/text";
+
 type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "accent";
 
 const toneClasses: Record<Tone, string> = {
-  success: "bg-emerald-100 text-emerald-700",
-  warning: "bg-amber-100 text-amber-700",
-  danger: "bg-red-100 text-red-700",
-  info: "bg-blue-100 text-blue-700",
+  success: "bg-emerald-50 text-emerald-800",
+  warning: "bg-amber-50 text-amber-800",
+  danger: "bg-red-50 text-red-700",
+  info: "bg-slate-100 text-slate-700",
   neutral: "bg-stone-100 text-stone-600",
-  accent: "bg-violet-100 text-violet-700",
-};
-
-const toneDot: Record<Tone, string> = {
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-red-500",
-  info: "bg-blue-500",
-  neutral: "bg-stone-400",
-  accent: "bg-violet-500",
+  accent: "bg-tint text-wine",
 };
 
 // Maps every known status/enum value across the app to a semantic tone.
@@ -46,13 +39,8 @@ export const statusLabel: Record<string, string> = {
   RED: "Delayed",
 };
 
-export function StatusBadge({ value, dot = true }: { value: string; dot?: boolean }) {
+export function StatusBadge({ value }: { value: string; /** @deprecated badges no longer show a dot */ dot?: boolean }) {
   const tone = statusTone[value] ?? "neutral";
-  const label = statusLabel[value] ?? value.replaceAll("_", " ");
-  return (
-    <span className={`badge ${toneClasses[tone]}`}>
-      {dot && <span className={`h-1.5 w-1.5 rounded-full ${toneDot[tone]}`} />}
-      {label}
-    </span>
-  );
+  const label = statusLabel[value] ?? humanize(value);
+  return <span className={`badge ${toneClasses[tone]}`}>{label}</span>;
 }

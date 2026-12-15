@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
+import { StatusBadge } from "@/components/status-badge";
 import { Drawer } from "@/components/drawer";
 import { Select } from "@/components/ui";
-import { Download, Plus } from "lucide-react";
 import { api, money, shortDate, toast } from "@/lib/client";
 
 export default function PurchasesPage() {
@@ -109,17 +109,16 @@ export default function PurchasesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Phase 2 unlocked"
         title="Purchases"
         description="Create purchase entries and receive stock directly into inventory."
         action={
           <div className="flex items-center gap-2">
-            <a href="/api/export/purchases" className="btn-secondary flex items-center gap-2"><Download size={16} />Export CSV</a>
-            <button type="button" onClick={() => setShowCreate(true)} className="btn-primary flex items-center gap-2"><Plus size={16} />New purchase</button>
+            <a href="/api/export/purchases" className="btn-secondary">Export CSV</a>
+            <button type="button" onClick={() => setShowCreate(true)} className="btn-primary">New purchase</button>
           </div>
         }
       />
-      <div className="card mb-5 p-4"><div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="font-semibold">Find purchases</h2><p className="text-xs text-stone-500">Search vendors and items, then focus on receipts that need action.</p></div><button onClick={clearFilters} className="text-xs font-semibold text-wine">Clear filters</button></div><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5"><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Purchase no., vendor or item"/><Select value={statusFilter} onChange={setStatusFilter} searchable={false} ariaLabel="Filter by status" options={[{ value: "ALL", label: "All statuses" }, ...["REQUESTED","ORDERED","RECEIVED","CANCELLED"].map((item) => ({ value: item, label: item }))]} /><Select value={receiptFilter} onChange={setReceiptFilter} searchable={false} ariaLabel="Filter by receipt" options={[{ value: "ALL", label: "All receipts" }, { value: "PENDING", label: "Pending receipt" }, { value: "RECEIVED", label: "Received" }]} /><Select value={sort} onChange={setSort} searchable={false} ariaLabel="Sort" options={[{ value: "NEWEST", label: "Newest" }, { value: "EXPECTED", label: "Expected date" }, { value: "AMOUNT", label: "Amount: high to low" }]} /><label className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 normal-case tracking-normal"><input type="checkbox" className="h-4 w-4" checked={overdueOnly} onChange={(e)=>setOverdueOnly(e.target.checked)}/><span className="text-sm">Expected date overdue</span></label></div><p className="mt-3 text-xs text-stone-500">Showing {filteredPurchases.length} of {purchases.length} purchases.</p></div>
+      <div className="card mb-5 p-4"><div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="section-title">Find purchases</h2><p className="text-xs text-muted">Search vendors and items, then focus on receipts that need action.</p></div><button onClick={clearFilters} className="btn-ghost btn-sm">Clear filters</button></div><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5"><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Purchase no., vendor or item"/><Select value={statusFilter} onChange={setStatusFilter} searchable={false} ariaLabel="Filter by status" options={[{ value: "ALL", label: "All statuses" }, ...["REQUESTED","ORDERED","RECEIVED","CANCELLED"].map((item) => ({ value: item, label: item }))]} /><Select value={receiptFilter} onChange={setReceiptFilter} searchable={false} ariaLabel="Filter by receipt" options={[{ value: "ALL", label: "All receipts" }, { value: "PENDING", label: "Pending receipt" }, { value: "RECEIVED", label: "Received" }]} /><Select value={sort} onChange={setSort} searchable={false} ariaLabel="Sort" options={[{ value: "NEWEST", label: "Newest" }, { value: "EXPECTED", label: "Expected date" }, { value: "AMOUNT", label: "Amount: high to low" }]} /><label className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 normal-case tracking-normal"><input type="checkbox" className="h-4 w-4" checked={overdueOnly} onChange={(e)=>setOverdueOnly(e.target.checked)}/><span className="text-sm">Expected date overdue</span></label></div><p className="mt-3 text-xs text-muted">Showing {filteredPurchases.length} of {purchases.length} purchases.</p></div>
 
       <Drawer
         open={showCreate}
@@ -129,17 +128,17 @@ export default function PurchasesPage() {
         footer={
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setShowCreate(false)} className="btn-secondary btn-sm">Cancel</button>
-            <button form="purchase-form" className="btn-primary btn-sm flex items-center gap-1.5"><Plus size={14} />Add purchase</button>
+            <button form="purchase-form" className="btn-primary btn-sm">Add purchase</button>
           </div>
         }
       >
         <form id="purchase-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2"><Input label="Vendor Name" value={form.vendorName} onChange={(v) => setForm({ ...form, vendorName: v })} /></div>
-          <div className="sm:col-span-2"><Input label="Item Name" value={form.itemName} onChange={(v) => setForm({ ...form, itemName: v })} /></div>
+          <div className="sm:col-span-2"><Input label="Vendor name" value={form.vendorName} onChange={(v) => setForm({ ...form, vendorName: v })} /></div>
+          <div className="sm:col-span-2"><Input label="Item name" value={form.itemName} onChange={(v) => setForm({ ...form, itemName: v })} /></div>
           <Input label="Quantity" type="number" value={form.quantity} onChange={(v) => setForm({ ...form, quantity: Number(v) })} />
           <Input label="Unit" value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} />
           <Input label="Rate" type="number" value={form.rate} onChange={(v) => setForm({ ...form, rate: Number(v) })} />
-          <Input label="Expected Date" type="date" value={form.expectedDate} onChange={(v) => setForm({ ...form, expectedDate: v })} />
+          <Input label="Expected date" type="date" value={form.expectedDate} onChange={(v) => setForm({ ...form, expectedDate: v })} />
           <div className="sm:col-span-2"><Input label="Notes" value={form.notes} onChange={(v) => setForm({ ...form, notes: v })} /></div>
         </form>
       </Drawer>
@@ -147,8 +146,8 @@ export default function PurchasesPage() {
       <div className="grid gap-5">
         <div className="card overflow-hidden">
           <div className="border-b border-stone-100 px-5 py-4">
-            <h2 className="text-lg font-semibold">Purchase Records</h2>
-            <p className="text-sm text-stone-500">{filteredPurchases.length} matching records</p>
+            <h2 className="section-title">Purchase records</h2>
+            <p className="text-sm text-muted">{filteredPurchases.length} matching records</p>
           </div>
 
           <div className="divide-y divide-stone-100">
@@ -156,42 +155,29 @@ export default function PurchasesPage() {
               <div key={purchase.id} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold">
-                        {purchase.purchaseNo} · {purchase.vendorName}
-                      </h3>
-
-                      <span
-                        className={
-                          purchase.status === "RECEIVED"
-                            ? "rounded-full bg-green-50 px-2 py-1 text-xs font-bold text-green-700"
-                            : "rounded-full bg-yellow-50 px-2 py-1 text-xs font-bold text-yellow-700"
-                        }
-                      >
-                        {purchase.status}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-medium">{purchase.purchaseNo} <span className="font-normal text-muted">from {purchase.vendorName}</span></h3>
+                      <StatusBadge value={purchase.status} />
                     </div>
 
-                    <p className="mt-1 text-sm text-stone-500">
+                    <p className="mt-1 text-sm text-muted">
                       {purchase.expectedDate
                         ? "Expected " + shortDate(purchase.expectedDate)
                         : "No expected date"}
                       {purchase.receivedDate
-                        ? " · Received " + shortDate(purchase.receivedDate)
+                        ? ", received " + shortDate(purchase.receivedDate)
                         : ""}
                     </p>
                   </div>
 
-                  <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
-                    {money(purchase.totalAmount)}
-                  </span>
+                  <span className="text-sm font-medium tabular-nums">{money(purchase.totalAmount)}</span>
                 </div>
 
                 <div className="mt-4 space-y-2">
                   {purchase.lines?.map((line: any) => (
                     <div
                       key={line.id}
-                      className="rounded-xl border border-stone-100 bg-stone-50 p-3 text-sm"
+                      className="rounded-lg border border-stone-100 bg-stone-50 p-3 text-sm"
                     >
                       <div className="flex justify-between gap-3">
                         <span className="font-medium">{line.itemName}</span>
@@ -221,7 +207,7 @@ export default function PurchasesPage() {
             ))}
 
             {filteredPurchases.length === 0 && (
-              <div className="p-8 text-center text-sm text-stone-500">
+              <div className="p-8 text-center text-sm text-muted">
                 No purchases match these filters. Clear filters or add a purchase.
               </div>
             )}
@@ -235,7 +221,7 @@ export default function PurchasesPage() {
         title="Receive stock"
         description={
           receivingPurchase
-            ? `${receivingPurchase.purchaseNo} · ${receivingPurchase.vendorName}`
+            ? `${receivingPurchase.purchaseNo}, ${receivingPurchase.vendorName}`
             : undefined
         }
         footer={
@@ -261,27 +247,27 @@ export default function PurchasesPage() {
       >
         {receivingPurchase && (
           <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-stone-100 bg-stone-50 p-4 text-sm">
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-stone-100 bg-stone-50 p-4 text-sm">
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-stone-400">Expected</dt>
+                <dt className="text-xs font-medium text-muted">Expected</dt>
                 <dd className="mt-1 font-medium">{receivingPurchase.expectedDate ? shortDate(receivingPurchase.expectedDate) : "—"}</dd>
               </div>
               <div className="text-right">
-                <dt className="text-xs font-medium uppercase tracking-wide text-stone-400">Total</dt>
+                <dt className="text-xs font-medium text-muted">Total</dt>
                 <dd className="mt-1 font-medium">{money(receivingPurchase.totalAmount)}</dd>
               </div>
             </dl>
 
-            <p className="text-sm text-stone-500">
+            <p className="text-sm text-muted">
               Map each purchased line to an inventory SKU and category. Confirming the receipt adds the quantities to inventory.
             </p>
 
             <div className="space-y-4">
               {receivingPurchase.lines?.map((line: any) => (
-                <div key={line.id} className="rounded-xl border border-stone-100 p-4">
+                <div key={line.id} className="rounded-lg border border-stone-100 p-4">
                   <div className="flex justify-between gap-3 text-sm">
                     <span className="font-medium">{line.itemName}</span>
-                    <span className="text-stone-500">{String(line.quantity)} {line.unit} × {money(line.rate)}</span>
+                    <span className="text-muted">{String(line.quantity)} {line.unit} × {money(line.rate)}</span>
                   </div>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
                     <Input
@@ -295,7 +281,7 @@ export default function PurchasesPage() {
                       }
                     />
                     <label className="block">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">Category</span>
+                      <span className="text-xs font-medium text-muted">Category</span>
                       <Select
                         className="mt-1"
                         value={receiveLines[line.id]?.category || "OTHER"}
@@ -333,7 +319,7 @@ function Input({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+      <span className="text-xs font-medium text-muted">
         {label}
       </span>
       <input

@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Download, MapPin, Plus, Save, Users, UserSquare } from "lucide-react";
 import { EmptyState, ErrorState, InlineMessage, LoadingState } from "@/components/async-state";
 import { PageHeader } from "@/components/page-header";
-import { StatCard, SearchInput, Select } from "@/components/ui";
+import { StatCard, StatStrip, SearchInput, Select } from "@/components/ui";
 import { Drawer } from "@/components/drawer";
 import { api, toast } from "@/lib/client";
 
@@ -98,65 +97,50 @@ export default function CustomersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="CRM"
         title="Customers"
-        description="Add, search and edit customer contact details, preferences and addresses."
-        action={
-          <div className="flex items-center gap-2">
-            <a href="/api/export/customers" className="btn-secondary flex items-center gap-2"><Download size={16} />Export CSV</a>
-            {canCreate && <button onClick={openCreate} className="btn-primary flex items-center gap-2"><Plus size={16} />Add customer</button>}
-          </div>
-        }
+        description="Contact details, preferences and addresses for every client."
+        action={<>
+          <a href="/api/export/customers" className="btn-secondary">Export CSV</a>
+          {canCreate && <button onClick={openCreate} className="btn-primary">Add customer</button>}
+        </>}
       />
 
       {loading ? <LoadingState label="Loading customers..." rows={3} /> : error && !customers.length ? <ErrorState message={error} retry={loadAll} /> : (
         <>
-          <section className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <StatCard label="Visible customers" value={stats.total} icon={Users} />
-            <StatCard label="With address" value={stats.withAddress} icon={MapPin} />
-            <StatCard label="With orders" value={stats.withOrders} icon={ClipboardList} />
-          </section>
+          <StatStrip className="grid-cols-2 sm:grid-cols-3">
+            <StatCard className="col-span-2 sm:col-span-1" label="Customers" value={stats.total} />
+            <StatCard label="With an address" value={stats.withAddress} />
+            <StatCard label="With orders" value={stats.withOrders} />
+          </StatStrip>
 
-          <div className="card mb-5 p-4">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone, email or address" />
-            <p className="mt-3 text-xs text-stone-500">{customers.length} {customers.length === 1 ? "customer" : "customers"}{search ? " match this search" : ""}.</p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone, email or address" className="max-w-md" />
+            <p className="text-sm text-muted">{customers.length} {customers.length === 1 ? "customer" : "customers"}{search ? " match" : ""}</p>
           </div>
 
           {customers.length ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {customers.map((customer) => (
-                <div key={customer.id} className="card card-hover flex flex-col p-5">
-                  <Link href={`/customers/${customer.id}`} className="flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold">{customer.name}</p>
-                        <p className="mt-0.5 truncate text-xs text-stone-500">{customer.phone}{customer.email ? ` · ${customer.email}` : ""}</p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-600">{customer.store?.name || "No store"}</span>
-                    </div>
-                    {customer.address && <p className="mt-3 line-clamp-2 rounded-lg bg-sand px-3 py-2 text-xs text-stone-600">{customer.address}</p>}
-                    {customer.preferences && customer.preferences.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {customer.preferences.map((pref) => <span key={pref} className="rounded-full bg-wine/10 px-2.5 py-0.5 text-[11px] font-semibold text-wine">{pref}</span>)}
-                      </div>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-2 text-xs text-stone-500">
-                      <span>{customer._count?.orders ?? 0} orders</span><span>·</span><span>{customer._count?.interactions ?? 0} interactions</span>
-                    </div>
-                  </Link>
-                  <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3">
-                    {canEdit ? <button onClick={() => openEdit(customer)} className="text-xs font-semibold text-wine hover:underline">Edit contact</button> : <span />}
-                    <Link href={`/customers/${customer.id}`} className="flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-accent-deep"><UserSquare size={14} />View summary</Link>
-                  </div>
-                </div>
-              ))}
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Phone</th><th>Store</th><th>Address</th><th className="text-right">Orders</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                  {customers.map((customer) => (
+                    <tr key={customer.id}>
+                      <td className="min-w-48"><Link href={`/customers/${customer.id}`} className="font-medium hover:text-wine hover:underline">{customer.name}</Link>{customer.email && <p className="text-xs text-muted">{customer.email}</p>}</td>
+                      <td className="whitespace-nowrap tabular-nums">{customer.phone}</td>
+                      <td className="whitespace-nowrap text-muted">{customer.store?.name || "No store"}</td>
+                      <td className="max-w-xs"><p className="truncate text-muted">{customer.address || "—"}</p></td>
+                      <td className="text-right tabular-nums">{customer._count?.orders ?? 0}</td>
+                      <td className="text-right">{canEdit && <button onClick={() => openEdit(customer)} className="text-sm text-wine hover:underline">Edit contact</button>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <EmptyState
-              icon={<Users size={22} />}
               title={search ? "No matching customers" : "No customers yet"}
-              message={search ? "No customers match this search." : canCreate ? "Add your first customer to start capturing preferences, measurements and orders." : "No customers are visible for your current access."}
-              action={canCreate && !search ? <button className="btn-primary" onClick={openCreate}>+ Add customer</button> : undefined}
+              message={search ? "Try a phone number or part of the name." : canCreate ? "Add your first customer to start recording preferences, measurements and orders." : "No customers are visible with your current access."}
+              action={canCreate && !search ? <button className="btn-primary" onClick={openCreate}>Add customer</button> : undefined}
             />
           )}
         </>
@@ -170,19 +154,19 @@ export default function CustomersPage() {
         width="max-w-2xl"
         footer={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {editingId && <Link href={`/customers/${editingId}`} className="btn-secondary btn-sm mr-auto flex items-center gap-1.5"><UserSquare size={15} />View summary</Link>}
+            {editingId && <Link href={`/customers/${editingId}`} className="btn-ghost btn-sm mr-auto">View customer</Link>}
             <button type="button" onClick={closeForm} className="btn-secondary btn-sm">Cancel</button>
-            <button form="customer-form" disabled={saving} className="btn-primary btn-sm flex items-center gap-1.5"><Save size={15} />{saving ? "Saving..." : editingId ? "Save customer" : "Add customer"}</button>
+            <button form="customer-form" disabled={saving} className="btn-primary btn-sm">{saving ? "Saving..." : editingId ? "Save customer" : "Add customer"}</button>
           </div>
         }
       >
         <form id="customer-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><label>Customer name</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Priya Sharma" /></div>
           <div><label>Phone</label><input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98765 43210" /></div>
-          <div><label>Email <span className="font-normal text-stone-400">(optional)</span></label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="priya@example.com" /></div>
+          <div><label>Email <span className="font-normal text-muted">(optional)</span></label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="priya@example.com" /></div>
           <div className="sm:col-span-2"><label>Store</label><Select value={form.storeId} onChange={(v) => setForm({ ...form, storeId: v })} placeholder="Select a store" options={stores.map((store) => ({ value: store.id, label: store.name }))} /></div>
-          <div className="sm:col-span-2"><label>Address <span className="font-normal text-stone-400">(optional)</span></label><textarea rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Full customer address" /></div>
-          <div className="sm:col-span-2"><label>Preferences <span className="font-normal text-stone-400">(comma separated)</span></label><input value={form.preferences} onChange={(e) => setForm({ ...form, preferences: e.target.value })} placeholder="bridal, red, lehenga, high value" /></div>
+          <div className="sm:col-span-2"><label>Address <span className="font-normal text-muted">(optional)</span></label><textarea rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Full customer address" /></div>
+          <div className="sm:col-span-2"><label>Preferences <span className="font-normal text-muted">(comma separated)</span></label><input value={form.preferences} onChange={(e) => setForm({ ...form, preferences: e.target.value })} placeholder="bridal, red, lehenga, high value" /></div>
           {formError && <div className="sm:col-span-2"><InlineMessage message={formError} /></div>}
         </form>
       </Drawer>

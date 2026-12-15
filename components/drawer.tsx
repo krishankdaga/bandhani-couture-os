@@ -79,7 +79,7 @@ export function Drawer({
 
   return createPortal(
     <div className="fixed inset-0 z-[90]">
-      <div className="absolute inset-0 animate-fade-in bg-ink/40" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 animate-fade-in bg-ink/30" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
@@ -87,15 +87,15 @@ export function Drawer({
         aria-label={title}
         className={`absolute right-0 top-0 flex h-full w-full ${width} animate-slide-in-right flex-col bg-white shadow-pop`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-stone-100 p-5">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-3"><span className="hairline-gold" /><h2 className="text-lg font-semibold">{title}</h2></div>
-            {description && <p className="mt-1 text-sm text-stone-500">{description}</p>}
+            <h2 className="text-[17px] font-semibold">{title}</h2>
+            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-ink"><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-ink"><X size={18} /></button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <footer className="border-t border-stone-100 bg-stone-50/60 p-4">{footer}</footer>}
+        {footer && <footer className="border-t border-line px-5 py-3">{footer}</footer>}
       </div>
     </div>,
     document.body,

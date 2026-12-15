@@ -31,7 +31,7 @@ test.describe("Owner", () => {
     await expect(page.getByRole("heading", { name: "Reports & Analytics" })).toBeVisible();
 
     // Store filter (owner-only) + date preset.
-    const storeSelect = page.getByRole("button", { name: /All Stores/ });
+    const storeSelect = page.getByRole("button", { name: /All stores/i });
     await expect(storeSelect).toBeVisible();
     await page.getByRole("button", { name: "30d" }).click();
 
@@ -80,14 +80,14 @@ test.describe("Manager", () => {
     await login(page, FX.manager.email);
     await expect(navLink(page, "Reports")).toBeVisible();
     await expect(navLink(page, "Employees")).toHaveCount(0);
-    await expect(navLink(page, "Roles & Access")).toHaveCount(0);
+    await expect(navLink(page, "Roles & access")).toHaveCount(0);
   });
 
   test("reports are store-scoped (no store picker)", async ({ page }) => {
     await login(page, FX.manager.email);
     await navLink(page, "Reports").click();
     await expect(page.getByRole("heading", { name: "Reports & Analytics" })).toBeVisible();
-    await expect(page.locator("select", { hasText: "All Stores" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /All stores/i })).toHaveCount(0);
     await page.getByRole("tab", { name: "Team" }).click();
     await expect(page.getByRole("heading", { name: "Employee performance" })).toBeVisible();
   });
@@ -112,7 +112,7 @@ test.describe("Employee", () => {
     await expect(navLink(page, "Reports")).toHaveCount(0);
     await expect(navLink(page, "Inventory")).toHaveCount(0);
     await expect(navLink(page, "Bandhani Assistant")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Bandhani Assistant" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Assistant", exact: true })).toHaveCount(0);
   });
 
   test("unauthorized pages show Access Denied", async ({ page }) => {

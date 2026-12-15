@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { KeyRound, Plus, Save, UserSquare } from "lucide-react";
 import { EmptyState, ErrorState, InlineMessage, LoadingState } from "@/components/async-state";
 import { PageHeader } from "@/components/page-header";
 import { PermissionChecklist } from "@/components/permission-checklist";
@@ -10,6 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Drawer } from "@/components/drawer";
 import { SearchInput, Select } from "@/components/ui";
 import { api, toast } from "@/lib/client";
+import { humanize } from "@/lib/text";
 
 type RoleItem = { id: string; name: string; permissions: Array<{ permission: string }> };
 type Employee = { id: string; name: string; email: string; active: boolean; companyStatus: string; role: string; companyRoleId: string | null; storeId: string | null; companyRole: RoleItem | null; permissionOverrides: Array<{ permission: string; granted: boolean }> };
@@ -75,34 +75,30 @@ export default function EmployeesPage() {
   }
 
   return <>
-    <PageHeader eyebrow="Owner controls" title="Employees" description="Add staff, assign stores and roles, customize feature access, and control account status." action={<button className="btn-primary flex items-center gap-2" onClick={openCreate}><Plus size={16} />Add employee</button>} />
+    <PageHeader title="Employees" description="Staff accounts, their store, role and what each person can access." action={<button className="btn-primary" onClick={openCreate}>Add employee</button>} />
 
     {loading ? <LoadingState label="Loading employees..." /> : error && !data ? <ErrorState message={error} retry={() => load()} /> : data && <>
-      <div className="card mb-5 p-4"><SearchInput value={search} onChange={setSearch} placeholder="Search staff by name or email" /><p className="mt-3 text-xs text-stone-500">{filtered.length} of {data.employees.length} {data.employees.length === 1 ? "person" : "people"}.</p></div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <SearchInput value={search} onChange={setSearch} placeholder="Search staff by name or email" className="max-w-md" />
+        <p className="text-sm text-muted">{filtered.length} of {data.employees.length} {data.employees.length === 1 ? "person" : "people"}</p>
+      </div>
 
       {filtered.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((employee) => (
-            <div key={employee.id} className="card card-hover flex flex-col p-5">
-              <button onClick={() => openEdit(employee)} className="flex-1 text-left">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{employee.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-stone-500">{employee.email}</p>
-                  </div>
-                  <StatusBadge value={employee.active ? "ACTIVE" : "INACTIVE"} />
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <StatusBadge value={employee.companyStatus} />
-                  <span className="text-xs text-stone-400">{employee.companyRole?.name ?? employee.role.replaceAll("_", " ")}</span>
-                </div>
-              </button>
-              <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3">
-                <button onClick={() => openEdit(employee)} className="text-xs font-semibold text-wine hover:underline">Edit access</button>
-                <Link href={`/employees/${employee.id}`} className="flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-accent-deep"><UserSquare size={14} />Profile</Link>
-              </div>
-            </div>
-          ))}
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Account</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {filtered.map((employee) => (
+                <tr key={employee.id}>
+                  <td className="min-w-56"><Link href={`/employees/${employee.id}`} className="font-medium hover:text-wine hover:underline">{employee.name}</Link><p className="text-xs text-muted">{employee.email}</p></td>
+                  <td className="whitespace-nowrap">{employee.companyRole?.name ?? humanize(employee.role)}</td>
+                  <td><StatusBadge value={employee.companyStatus} /></td>
+                  <td><StatusBadge value={employee.active ? "ACTIVE" : "INACTIVE"} /></td>
+                  <td className="text-right"><button onClick={() => openEdit(employee)} className="text-sm text-wine hover:underline">Edit access</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : <EmptyState title="No matching staff" message="No employees match this search." />}
     </>}
@@ -115,10 +111,10 @@ export default function EmployeesPage() {
       width="max-w-3xl"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {selectedId && <Link href={`/employees/${selectedId}`} className="btn-secondary btn-sm mr-auto flex items-center gap-1.5"><UserSquare size={15} />View profile</Link>}
-          {selectedId && <button type="button" disabled={saving} onClick={resetPassword} className="btn-secondary btn-sm flex items-center gap-1.5"><KeyRound size={15} />Reset password</button>}
+          {selectedId && <Link href={`/employees/${selectedId}`} className="btn-secondary btn-sm mr-auto">View profile</Link>}
+          {selectedId && <button type="button" disabled={saving} onClick={resetPassword} className="btn-secondary btn-sm">Reset password</button>}
           <button type="button" onClick={closeForm} className="btn-secondary btn-sm">Cancel</button>
-          <button form="employee-form" disabled={saving} className="btn-primary btn-sm flex items-center gap-1.5"><Save size={15} />{saving ? "Saving..." : selectedId ? "Save employee" : "Create employee"}</button>
+          <button form="employee-form" disabled={saving} className="btn-primary btn-sm">{saving ? "Saving..." : selectedId ? "Save employee" : "Create employee"}</button>
         </div>
       }
     >
@@ -134,12 +130,12 @@ export default function EmployeesPage() {
             <div><label>Company status</label><Select value={form.companyStatus} onChange={(v) => setForm({ ...form, companyStatus: v })} searchable={false} options={["OWNER", "MANAGER", "EMPLOYEE"].map((s) => ({ value: s, label: s }))} /></div>
             <div><label>Custom role</label><Select value={form.companyRoleId} onChange={roleChanged} placeholder="No custom role" options={[{ value: "", label: "No custom role" }, ...data.roles.map((role) => ({ value: role.id, label: role.name }))]} /></div>
             <div><label>Store</label><Select value={form.storeId} onChange={(v) => setForm({ ...form, storeId: v })} placeholder="All / unassigned" options={[{ value: "", label: "All / unassigned" }, ...data.stores.map((store) => ({ value: store.id, label: store.name }))]} /></div>
-            <div><label>Detailed legacy role</label><Select value={form.legacyRole} onChange={(v) => setForm({ ...form, legacyRole: v })} options={["OWNER", "PARTNER", "STORE_MANAGER", "STYLIST", "PRODUCTION_MANAGER", "QC_TEAM", "INVENTORY_TEAM", "PURCHASE_TEAM", "ACCOUNTS_TEAM"].map((role) => ({ value: role, label: role.replaceAll("_", " ") }))} /></div>
+            <div><label>Detailed legacy role</label><Select value={form.legacyRole} onChange={(v) => setForm({ ...form, legacyRole: v })} options={["OWNER", "PARTNER", "STORE_MANAGER", "STYLIST", "PRODUCTION_MANAGER", "QC_TEAM", "INVENTORY_TEAM", "PURCHASE_TEAM", "ACCOUNTS_TEAM"].map((role) => ({ value: role, label: humanize(role) }))} /></div>
             <div><label>Account state</label><Select value={form.active ? "ACTIVE" : "INACTIVE"} onChange={(v) => setForm({ ...form, active: v === "ACTIVE" })} searchable={false} options={["ACTIVE", "INACTIVE"].map((s) => ({ value: s, label: s }))} /></div>
           </div>
           <div className="border-t border-stone-100 pt-5">
-            <h3 className="font-semibold">Visible modules and actions</h3>
-            <p className="mb-4 text-xs text-stone-500">These selections override the assigned role for this employee.</p>
+            <h3 className="font-medium">Visible modules and actions</h3>
+            <p className="mb-4 text-xs text-muted">These selections override the assigned role for this employee.</p>
             <PermissionChecklist value={form.permissions} onChange={(permissions) => setForm({ ...form, permissions })} />
           </div>
           {error && <InlineMessage message={error} />}

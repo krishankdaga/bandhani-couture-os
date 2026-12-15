@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
         orderBy: { deliveryDate: "asc" },
       }),
       canViewAudit ? prisma.auditLog.findMany({
-        where: auditScope(user), include: { user: { select: { name: true, role: true } } }, orderBy: { createdAt: "desc" }, take: 8,
+        // Sign-ins are audited but are noise on the dashboard; they stay in Audit logs.
+        where: { AND: [auditScope(user), { action: { notIn: ["LOGIN", "LOGIN_FAILED"] } }] }, include: { user: { select: { name: true, role: true } } }, orderBy: { createdAt: "desc" }, take: 8,
       }) : Promise.resolve([]),
       hasPermission(user, "leads.view") ? prisma.lead.findMany({
         where: { ...storeWhere, followUpDate: { gte: today, lt: tomorrow }, status: { in: [...ACTIVE_LEAD_STATUSES] } },

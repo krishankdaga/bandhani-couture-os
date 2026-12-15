@@ -1,6 +1,7 @@
 "use client";
 
 import { PERMISSION_GROUPS } from "@/lib/permissions";
+import { humanize } from "@/lib/text";
 
 export function PermissionChecklist({ value, onChange }: { value: string[]; onChange: (permissions: string[]) => void }) {
   const selected = new Set(value);
@@ -14,14 +15,14 @@ export function PermissionChecklist({ value, onChange }: { value: string[]; onCh
         const count = group.permissions.filter((permission) => selected.has(permission)).length;
         const allOn = count === group.permissions.length;
         return (
-          <div key={group.module} className="rounded-xl border border-stone-200 bg-white p-3.5">
-            <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
-              <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <div key={group.module} className="rounded-lg border border-line bg-white p-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-2">
+              <span className="text-sm font-medium text-ink">
                 {group.module}
-                {count > 0 && <span className="rounded-full bg-wine/10 px-1.5 py-0.5 text-[10px] font-bold text-wine">{count}/{group.permissions.length}</span>}
+                <span className="ml-2 text-xs font-normal tabular-nums text-muted">{count} of {group.permissions.length}</span>
               </span>
-              <button type="button" onClick={() => toggleModule(group.permissions, allOn)} className="text-[11px] font-semibold text-accent-deep hover:underline">
-                {allOn ? "Clear" : "All"}
+              <button type="button" onClick={() => toggleModule(group.permissions, allOn)} className="text-xs font-medium text-wine hover:underline">
+                {allOn ? "Clear" : "Select all"}
               </button>
             </div>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -33,11 +34,11 @@ export function PermissionChecklist({ value, onChange }: { value: string[]; onCh
                     type="button"
                     onClick={() => toggle(permission)}
                     aria-pressed={on}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium capitalize transition ${
-                      on ? "border-wine bg-wine text-white shadow-sm" : "border-stone-200 bg-stone-50 text-stone-500 hover:border-stone-300 hover:text-stone-700"
+                    className={`rounded-md border px-2 py-1 text-xs transition-colors ${
+                      on ? "border-wine bg-tint font-medium text-wine" : "border-line bg-white text-muted hover:border-stone-300 hover:text-ink"
                     }`}
                   >
-                    {permission.split(".")[1].replaceAll("_", " ")}
+                    {humanize(permission.split(".")[1])}
                   </button>
                 );
               })}

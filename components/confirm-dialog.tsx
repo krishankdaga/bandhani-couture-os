@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle } from "lucide-react";
 
 /* ----------------------------------------------------------------------------
    Branded, focus-trapped confirm / prompt dialog.
@@ -108,15 +107,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       {mounted && req && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 animate-fade-in bg-ink/40" onClick={cancel} aria-hidden="true" />
-          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="card animate-scale-in relative w-full max-w-md p-6">
-            <div className="flex items-start gap-3">
-              {req.tone === "danger" && (
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-red-100 text-red-600"><AlertTriangle size={20} /></span>
-              )}
-              <div className="min-w-0 flex-1">
-                <h2 id="confirm-dialog-title" className="text-lg font-semibold">{req.title}</h2>
-                {req.message && <div className="mt-1.5 text-sm leading-relaxed text-stone-500">{req.message}</div>}
+          <div className="absolute inset-0 animate-fade-in bg-ink/30" onClick={cancel} aria-hidden="true" />
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="relative w-full max-w-md animate-scale-in rounded-lg border border-line bg-white p-6 shadow-pop">
+            <div>
+              <div className="min-w-0">
+                <h2 id="confirm-dialog-title" className="text-[17px] font-semibold">{req.title}</h2>
+                {req.message && <div className="mt-1.5 text-sm leading-relaxed text-muted">{req.message}</div>}
                 {req.kind === "prompt" && (
                   <div className="mt-4">
                     {req.input.label && <label htmlFor="confirm-dialog-input">{req.input.label}</label>}
@@ -138,7 +134,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 ref={confirmBtnRef}
-                className={req.tone === "danger" ? "btn-danger" : "btn-primary"}
+                className={req.tone === "danger" ? "btn bg-red-700 text-white hover:bg-red-800" : "btn-primary"}
                 onClick={() => close(req.kind === "prompt" ? value : true)}
               >
                 {req.confirmLabel ?? "Confirm"}
