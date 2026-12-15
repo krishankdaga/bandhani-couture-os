@@ -9,8 +9,8 @@ export default function Page() {
       endpoint="/api/whatsapp"
       listKey="templates"
       fields={[
-        { name: "name", label: "Template Name", placeholder: "Morning stylist follow-up" },
-        { name: "type", label: "Template Type", options: ["STYLIST_FOLLOW_UP", "PRODUCTION_REMINDER", "DELAY_ALERT", "DAILY_OWNER_SUMMARY"], defaultValue: "STYLIST_FOLLOW_UP" },
+        { name: "name", label: "Template name", placeholder: "Morning stylist follow-up" },
+        { name: "type", label: "Template type", options: ["STYLIST_FOLLOW_UP", "PRODUCTION_REMINDER", "DELAY_ALERT", "DAILY_OWNER_SUMMARY"], defaultValue: "STYLIST_FOLLOW_UP" },
         { name: "message", label: "Message", placeholder: "Good morning, please follow up with..." },
       ]}
     />

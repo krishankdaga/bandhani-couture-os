@@ -6,14 +6,14 @@ const labels = (role: string) => navigationForRole(role).map((item) => item.labe
 
 test("owner receives the complete CBOS navigation", () => {
   assert.deepEqual(labels("OWNER"), [
-    "Dashboard", "Leads", "Customers", "Orders", "Command Center", "Production", "Inventory", "Purchases",
-    "Reports", "Incentives", "WhatsApp Automation", "Bandhani Assistant", "Vendors", "Employees", "Roles & Access",
-    "Data Health", "Audit Logs", "Settings",
+    "Dashboard", "Leads", "Customers", "Orders", "Command center", "Production", "Inventory", "Purchases",
+    "Reports", "Incentives", "WhatsApp automation", "Bandhani Assistant", "Vendors", "Employees", "Roles & access",
+    "Data health", "Audit logs", "Settings",
   ]);
 });
 
 test("specialist roles receive only relevant navigation", () => {
-  assert.deepEqual(labels("QC_TEAM"), ["Dashboard", "Command Center", "Production"]);
+  assert.deepEqual(labels("QC_TEAM"), ["Dashboard", "Command center", "Production"]);
   assert.deepEqual(labels("INVENTORY_TEAM"), ["Dashboard", "Inventory"]);
   assert.deepEqual(labels("PURCHASE_TEAM"), ["Dashboard", "Purchases"]);
 });

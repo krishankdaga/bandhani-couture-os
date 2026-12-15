@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Printer } from "lucide-react";
 import { api } from "@/lib/client";
 import { ErrorState, LoadingState } from "@/components/async-state";
 
@@ -63,32 +62,28 @@ export default function DyerSlipPage() {
     <div>
       {/* Toolbar — hidden on print */}
       <div className="no-print mb-6 flex items-center justify-between">
-        <Link href={`/orders/${id}`} className="btn-secondary flex items-center gap-2">
-          <ArrowLeft size={15} /> Back to order
-        </Link>
+        <Link href={`/orders/${id}`} className="btn-secondary">Back to order</Link>
         <div className="flex items-center gap-3">
           {materials.length === 0 && (
-            <p className="text-sm text-amber-700">No materials marked “Send to dyer” — slip will be empty. Flag materials on the order to include them here.</p>
+            <p className="text-sm text-amber-700">No materials are marked “Send to dyer”, so the slip is empty. Mark them on the order first.</p>
           )}
-          <button onClick={() => window.print()} className="btn-primary flex items-center gap-2">
-            <Printer size={15} /> Print Dyer Slip
-          </button>
+          <button onClick={() => window.print()} className="btn-primary">Print dyer slip</button>
         </div>
       </div>
 
       {/* Slip document — max-w-2xl on screen, full-width on print */}
-      <div className="dyer-slip-doc mx-auto max-w-2xl rounded-xl border-2 border-stone-300 bg-white p-10 shadow-lg">
+      <div className="dyer-slip-doc mx-auto max-w-2xl rounded-sm border border-stone-300 bg-white p-10">
 
         {/* ── HEADER ── */}
         <div className="mb-6 border-b-2 border-black pb-4 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-stone-500">
+          <p className="text-xs font-medium text-muted">
             Bandhani / Siddhartha Daga Couture
           </p>
-          <h1 className="mt-1 text-[22px] font-bold uppercase tracking-widest text-black">
+          <h1 className="mt-1 text-[22px] font-medium text-black">
             Dyer Slip
           </h1>
           {isUrgent && (
-            <p className="mt-2 inline-block border-2 border-black px-3 py-0.5 text-[11px] font-black uppercase tracking-widest">
+            <p className="mt-2 inline-block border-2 border-black px-3 py-0.5 text-xs font-black">
               ⚠ {order.priority} PRIORITY
             </p>
           )}
@@ -98,7 +93,7 @@ export default function DyerSlipPage() {
         <div className="mb-6 grid grid-cols-2 gap-x-10 gap-y-1.5 text-[13px]">
           <div>
             <span className="font-semibold">Order No:</span>{" "}
-            <span className="font-bold">{order.orderNumber}</span>
+            <span className="font-semibold">{order.orderNumber}</span>
           </div>
           <div>
             <span className="font-semibold">Date:</span> {dateStr}
@@ -117,26 +112,26 @@ export default function DyerSlipPage() {
           </div>
           <div>
             <span className="font-semibold">Priority:</span>{" "}
-            <span className={isUrgent ? "font-bold uppercase" : ""}>{order.priority}</span>
+            <span className={isUrgent ? "font-medium" : ""}>{order.priority}</span>
           </div>
         </div>
 
         {/* ── MATERIAL DETAILS ── */}
         <div className="mb-6">
-          <h2 className="mb-3 border-b border-black pb-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-black">
+          <h2 className="mb-3 border-b border-black pb-1.5 text-xs font-medium text-black">
             Material Details
           </h2>
           {slipMaterials.length === 0 ? (
-            <p className="text-[13px] text-stone-500 italic">No materials have been marked for the dyer on this order.</p>
+            <p className="text-[13px] text-muted italic">No materials have been marked for the dyer on this order.</p>
           ) : (
             <table className="dyer-slip-table w-full text-[12.5px]">
               <thead>
                 <tr className="border-b-2 border-black">
-                  <th className="py-2 text-left font-bold">Fabric / Material</th>
-                  <th className="py-2 text-left font-bold">Code (SKU)</th>
-                  <th className="py-2 text-right font-bold">Qty</th>
-                  <th className="py-2 pl-4 text-left font-bold">Colour Required</th>
-                  <th className="py-2 pl-4 text-left font-bold">Dye Instructions</th>
+                  <th className="py-2 text-left font-semibold">Fabric / Material</th>
+                  <th className="py-2 text-left font-semibold">Code (SKU)</th>
+                  <th className="py-2 text-right font-semibold">Qty</th>
+                  <th className="py-2 pl-4 text-left font-semibold">Colour required</th>
+                  <th className="py-2 pl-4 text-left font-semibold">Dye instructions</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,12 +140,12 @@ export default function DyerSlipPage() {
                     <td className="py-2 align-top">
                       <span className="font-semibold">{m.name}</span>
                       {m.category !== "FABRIC" && (
-                        <span className="ml-1.5 text-[10px] uppercase tracking-wide text-stone-400">
+                        <span className="ml-1.5 text-xs text-muted">
                           ({m.category.replace("_", " ")})
                         </span>
                       )}
                       {m.note && (
-                        <p className="mt-0.5 text-[11px] text-stone-500">{m.note}</p>
+                        <p className="mt-0.5 text-[11px] text-muted">{m.note}</p>
                       )}
                     </td>
                     <td className="py-2 align-top font-mono text-[11px] text-stone-600">{m.sku}</td>
@@ -172,14 +167,14 @@ export default function DyerSlipPage() {
 
         {/* ── PRODUCTION NOTES ── */}
         <div className="mb-8">
-          <h2 className="mb-3 border-b border-black pb-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-black">
+          <h2 className="mb-3 border-b border-black pb-1.5 text-xs font-medium text-black">
             Production Notes
           </h2>
           <div className="grid grid-cols-2 gap-x-10 gap-y-1.5 text-[13px]">
             <div>
               <span className="font-semibold">Priority:</span>{" "}
               {isUrgent ? (
-                <strong className="uppercase">{order.priority}</strong>
+                <strong className="">{order.priority}</strong>
               ) : (
                 order.priority
               )}
@@ -196,22 +191,21 @@ export default function DyerSlipPage() {
         {/* ── SIGNATURES ── */}
         <div className="mt-10 grid grid-cols-2 gap-12">
           <div>
-            <div className="border-t-2 border-black pt-2 text-center text-[11px] text-stone-500">
+            <div className="border-t-2 border-black pt-2 text-center text-[11px] text-muted">
               Prepared by / Stylist
             </div>
-            <p className="mt-1 text-center text-[11px] text-stone-400">{order.stylist.name}</p>
+            <p className="mt-1 text-center text-[11px] text-muted">{order.stylist.name}</p>
           </div>
           <div>
-            <div className="border-t-2 border-black pt-2 text-center text-[11px] text-stone-500">
+            <div className="border-t-2 border-black pt-2 text-center text-[11px] text-muted">
               Dyer&apos;s Signature &amp; Date
             </div>
           </div>
         </div>
 
         {/* ── FOOTER ── */}
-        <p className="mt-8 border-t border-stone-200 pt-3 text-center text-[10px] text-stone-400">
-          Slip generated {dateStr} at {timeStr} · Bandhani / Siddhartha Daga Couture OS ·{" "}
-          {order.orderNumber}
+        <p className="mt-8 border-t border-stone-200 pt-3 text-center text-[10px] text-muted">
+          Order {order.orderNumber}. Slip printed {dateStr} at {timeStr} from Couture OS, Bandhani by Siddhartha Daga.
         </p>
       </div>
     </div>

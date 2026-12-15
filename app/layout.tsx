@@ -1,24 +1,14 @@
 import type { Metadata } from "next";
-import { Poppins, Libre_Baskerville } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import "./globals.css";
 
-// UI / body typeface — matches the official bandhaniindia.com store, which uses
-// Poppins for headings and body throughout.
-const poppins = Poppins({
+// Anek Latin, by Ek Type (Mumbai). One variable family carries the whole
+// interface; its width axis gives compact, aligned figures for key numbers.
+const anek = Anek_Latin({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
-});
-
-// Display serif — the store's decorative typeface (Libre Baskerville). Reserved
-// for the brand wordmark and hero headlines.
-const libreBaskerville = Libre_Baskerville({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
+  axes: ["wdth"],
 });
 
 // Every page is rendered per request: the Content-Security-Policy nonce set in
@@ -33,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${poppins.variable} ${libreBaskerville.variable}`}>
+    <html lang="en" className={anek.variable}>
       <body>{children}</body>
     </html>
   );

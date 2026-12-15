@@ -6,35 +6,40 @@ export default {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        display: ["var(--font-display)", "Georgia", "Cambria", "Times New Roman", "serif"],
+        display: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        // The sign-in page keeps the original brand typefaces (loaded in app/(auth)/layout.tsx).
+        "login-sans": ["var(--font-login-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        "login-display": ["var(--font-login-display)", "Georgia", "Cambria", "Times New Roman", "serif"],
       },
-      // Palette pulled from the official store (bandhaniindia.com):
-      // charcoal text/primary, white canvas, turquoise interactive accent,
-      // warm gold from the jewellery imagery. The legacy `wine`/`sand` token
-      // names are kept (remapped) so existing class usages adopt the brand
-      // automatically without touching every file.
+      // Colour carries meaning only: indigo for action and selection, red /
+      // amber / green for delivery health, neutrals for everything else.
+      // Legacy names (wine, accent, sand, gold) are remapped so existing class
+      // usages adopt the palette without touching every file.
       colors: {
-        ink: "#222222", // primary text — matches site #222222
-        sand: "#f6f6f5", // app canvas (near-white) so white cards separate
-        wine: "#222222", // brand primary (buttons, active nav, avatar) — charcoal
-        "wine-dark": "#0f0f0f", // gradient depth — near-black
-        gold: "#c0973f", // refined gold accent (site jewellery gold)
-        accent: "#56cfe1", // turquoise — interactive accent (links, hovers, focus)
-        "accent-deep": "#1499b3", // accessible turquoise for text/links on white
+        ink: "#1C1C1A", // primary text
+        muted: "#6B6A65", // secondary text
+        line: "#E3E2DE", // borders and dividers
+        sand: "#F5F5F3", // app canvas
+        wine: "#23397A", // primary: natural indigo (neel)
+        "wine-dark": "#1A2C61", // primary hover / pressed
+        tint: "#ECEFF7", // selected rows, active nav
+        accent: "#3D55A8", // focus rings
+        "accent-deep": "#23397A", // links
+        gold: "#6B6A65", // retired accent; kept as a neutral for safety
       },
       boxShadow: {
-        card: "0 1px 2px rgba(38,35,31,.05), 0 6px 20px rgba(38,35,31,.04)",
-        "card-lg": "0 2px 4px rgba(38,35,31,.06), 0 18px 44px rgba(38,35,31,.09)",
-        pop: "0 12px 32px rgba(38,35,31,.14)",
+        card: "none",
+        "card-lg": "none",
+        pop: "0 1px 2px rgba(28,28,26,.06), 0 8px 24px rgba(28,28,26,.12)",
       },
       keyframes: {
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
         "scale-in": {
-          from: { opacity: "0", transform: "translateY(8px) scale(.98)" },
-          to: { opacity: "1", transform: "translateY(0) scale(1)" },
+          from: { opacity: "0", transform: "translateY(-4px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
         },
         "slide-up": {
-          from: { opacity: "0", transform: "translateY(12px)" },
+          from: { opacity: "0", transform: "translateY(8px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "slide-in-right": {
@@ -44,10 +49,10 @@ export default {
         shimmer: { "100%": { transform: "translateX(100%)" } },
       },
       animation: {
-        "fade-in": "fade-in .16s ease-out",
-        "scale-in": "scale-in .18s ease-out",
-        "slide-up": "slide-up .22s ease-out",
-        "slide-in-right": "slide-in-right .24s cubic-bezier(.32,.72,0,1)",
+        "fade-in": "fade-in .14s ease-out",
+        "scale-in": "scale-in .14s ease-out",
+        "slide-up": "slide-up .18s ease-out",
+        "slide-in-right": "slide-in-right .22s cubic-bezier(.32,.72,0,1)",
       },
     },
   },

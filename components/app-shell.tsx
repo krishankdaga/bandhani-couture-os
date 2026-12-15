@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, FileClock, LogOut, Menu, Settings, UserRound } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import { Sidebar } from "@/components/sidebar";
 import { labelForPath, navigationItems } from "@/lib/navigation";
 import { canAccessPath } from "@/lib/page-access";
@@ -13,6 +13,7 @@ import { NotificationCenter } from "@/components/notification-center";
 import { CbosAssistant } from "@/components/cbos-assistant";
 import { ToastViewport } from "@/components/toast-viewport";
 import { ConfirmProvider, useConfirm } from "@/components/confirm-dialog";
+import { humanize } from "@/lib/text";
 
 type ShellUser = { id: string; name: string; email: string; image: string | null; role: string; companyStatus: string; companyRoleName: string | null; permissions: string[] };
 
@@ -62,48 +63,53 @@ function AppShellInner({ user, children }: { user: ShellUser; children: React.Re
     finally { router.push("/login"); router.refresh(); }
   }
 
+  const roleLabel = user.companyRoleName ?? humanize(user.role);
+  const showAssistant = (user.companyStatus === "OWNER" || user.permissions.includes("reports.view")) && !pathname.startsWith("/assistant");
+  const section = pathname.split("/").filter(Boolean)[0];
+
   return <div className="flex min-h-screen bg-sand">
     <Sidebar permissions={sidebarPermissions} companyStatus={user.companyStatus} mobileOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
     <div className="min-w-0 flex-1">
-      <header className="sticky top-0 z-30 flex h-20 items-center gap-3 border-b border-stone-200/80 bg-white/80 px-4 backdrop-blur-md md:px-6 lg:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <button aria-label="Open navigation" className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-50 lg:hidden" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button>
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-            <Link href="/" className="hidden text-stone-400 hover:text-wine sm:inline">Couture OS</Link>
-            <ChevronRight size={14} className="hidden text-stone-300 sm:block" />
-            {detailPage && <><Link href={`/${pathname.split("/").filter(Boolean)[0]}`} className="text-stone-400 hover:text-accent-deep">{pageLabel}</Link><ChevronRight size={14} className="text-stone-300" /><span className="truncate font-semibold text-ink">Details</span></>}
-            {!detailPage && <span className="truncate font-semibold text-ink">{pageLabel}</span>}
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white px-4 md:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button aria-label="Open navigation" className="-ml-1 rounded-md p-1.5 text-muted hover:bg-stone-100 lg:hidden" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
+            {detailPage
+              ? <><Link href={`/${section}`} className="text-muted hover:text-ink">{pageLabel}</Link><span aria-hidden className="text-stone-300">/</span><span className="truncate font-medium text-ink">Details</span></>
+              : <span className="truncate font-medium text-ink">{pageLabel}</span>}
           </nav>
         </div>
 
-        {/* Centered on the full viewport: the header sits right of the 256px (w-64)
-            sidebar on lg+, so shift left by half the sidebar width to hit true page center. */}
-        <div className="flex shrink-0 justify-center lg:-translate-x-32"><GlobalSearch /></div>
+        {/* Centred on the full viewport: the header sits right of the 240px
+            sidebar on lg+, so shift left by half the sidebar width. */}
+        <div className="flex shrink-0 justify-center lg:-translate-x-[120px]"><GlobalSearch /></div>
 
-        <div className="flex flex-1 items-center justify-end gap-2"><NotificationCenter /><div ref={menuRef} className="relative">
-          <button aria-expanded={profileOpen} aria-haspopup="menu" onClick={() => setProfileOpen(!profileOpen)} className="flex items-center gap-2 rounded-xl p-1.5 pr-2 hover:bg-stone-50">
-            {user.image
-              ? <img src={user.image} alt={user.name} className="h-9 w-9 rounded-lg object-cover ring-1 ring-stone-200" />
-              : <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-wine to-wine-dark text-xs font-bold text-white ring-1 ring-gold/30">{initials(user.name)}</span>}
-            <span className="hidden text-left md:block"><span className="block max-w-36 truncate text-sm font-semibold">{user.name}</span><span className="block text-[10px] uppercase tracking-wide text-stone-400">{user.companyStatus.replaceAll("_", " ")}</span></span>
-            <ChevronDown size={14} className="text-stone-400" />
-          </button>
-          {profileOpen && <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-pop animate-scale-in">
-            <div className="border-b border-stone-100 p-4"><p className="font-semibold">{user.name}</p><p className="mt-0.5 truncate text-xs text-stone-500">{user.email}</p></div>
-            <div className="p-2">
-              <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-500"><UserRound size={16} /><span>{user.companyRoleName ?? user.role.replaceAll("_", " ")}</span></div>
-              {user.permissions.includes("audit.view") && <Link role="menuitem" href="/audit-logs" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-50"><FileClock size={16} />Audit Logs</Link>}
-              <Link role="menuitem" href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-50"><Settings size={16} />{user.permissions.includes("settings.view") ? "Settings" : "Profile & password"}</Link>
-            </div>
-            <div className="border-t border-stone-100 p-2"><button role="menuitem" disabled={loggingOut} onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut size={16} />{loggingOut ? "Signing out..." : "Sign out"}</button></div>
-          </div>}
-        </div></div>
+        <div className="flex flex-1 items-center justify-end gap-1">
+          {showAssistant && <CbosAssistant />}
+          <NotificationCenter />
+          <div ref={menuRef} className="relative ml-1">
+            <button aria-expanded={profileOpen} aria-haspopup="menu" aria-label="Account menu" onClick={() => setProfileOpen(!profileOpen)} className="flex items-center gap-2 rounded-md p-1 pr-1.5 hover:bg-stone-100">
+              {user.image
+                ? <img src={user.image} alt="" className="h-8 w-8 rounded-md object-cover" />
+                : <span className="grid h-8 w-8 place-items-center rounded-md bg-wine text-xs font-semibold text-white">{initials(user.name)}</span>}
+              <span className="hidden text-left leading-tight md:block"><span className="block max-w-36 truncate text-sm font-medium">{user.name}</span><span className="block max-w-36 truncate text-xs text-muted">{roleLabel}</span></span>
+              <ChevronDown size={14} className="text-stone-400" />
+            </button>
+            {profileOpen && <div role="menu" className="absolute right-0 mt-2 w-60 overflow-hidden rounded-lg border border-line bg-white shadow-pop animate-scale-in">
+              <div className="border-b border-line px-4 py-3"><p className="text-sm font-medium">{user.name}</p><p className="mt-0.5 truncate text-xs text-muted">{user.email}</p></div>
+              <div className="p-1">
+                {user.permissions.includes("audit.view") && <Link role="menuitem" href="/audit-logs" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-stone-100">Audit logs</Link>}
+                <Link role="menuitem" href="/settings" onClick={() => setProfileOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-stone-100">{user.permissions.includes("settings.view") ? "Settings" : "Profile & password"}</Link>
+              </div>
+              <div className="border-t border-line p-1"><button role="menuitem" disabled={loggingOut} onClick={logout} className="block w-full rounded-md px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50">{loggingOut ? "Signing out..." : "Sign out"}</button></div>
+            </div>}
+          </div>
+        </div>
       </header>
-      <main className="min-w-0 p-4 md:p-6 lg:p-8">
-        <div key={pathname} className="page-enter mx-auto max-w-[1500px]">{canViewPage ? children : <AccessDenied />}</div>
+      <main className="min-w-0 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-[1440px]">{canViewPage ? children : <AccessDenied />}</div>
       </main>
     </div>
-    {(user.companyStatus === "OWNER" || user.permissions.includes("reports.view")) && !pathname.startsWith("/assistant") && <CbosAssistant />}
     <ToastViewport />
   </div>;
 }

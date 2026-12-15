@@ -3,9 +3,14 @@
 @tailwind utilities;
 
 /* ----------------------------------------------------------------------------
-   Couture OS — unified design system
-   All legacy class names (.card, .btn-primary, .btn-secondary, .table-wrap)
-   are preserved so existing pages keep working while looking more refined.
+   Couture OS design system
+   - Colour carries meaning only (indigo = action, red/amber/green = health).
+   - Sentence case everywhere; no tracked capitals.
+   - Flat white panels with 1px lines; shadows only on floating layers.
+   - Figures use tabular lining numerals so columns align.
+   Legacy class names (.card, .btn-*, .table-wrap, ...) are kept so pages keep
+   working; retired decorative classes (.eyebrow, .hairline-gold, .page-enter)
+   are neutralised below.
 ---------------------------------------------------------------------------- */
 
 @layer base {
@@ -18,27 +23,42 @@
   }
 
   body {
-    /* Clean, near-white canvas to mirror the official store's minimal white look. */
-    @apply bg-sand text-ink antialiased;
+    @apply bg-sand text-[14px] leading-[1.5] text-ink antialiased;
+    font-variant-numeric: lining-nums;
   }
 
-  /* Display serif (Libre Baskerville) — brand wordmark and hero headlines. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
   .display-title {
-    font-family: var(--font-display);
-    @apply tracking-[-0.005em];
+    @apply font-semibold tracking-[-0.01em];
   }
 
   ::selection {
-    @apply bg-accent/30 text-ink;
+    @apply bg-tint text-ink;
   }
 
   /* Form controls */
   input,
   select,
   textarea {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-ink shadow-sm outline-none transition
-      placeholder:text-stone-400 focus:border-accent-deep focus:ring-2 focus:ring-accent/30
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink outline-none transition-colors
+      placeholder:text-stone-400 hover:border-stone-300 focus:border-wine focus:ring-2 focus:ring-wine/15
       disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-400;
+  }
+
+  /* Single-line fields share the 36px height of buttons and dropdowns. */
+  input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),
+  select {
+    @apply h-9 py-0;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply h-4 w-auto accent-wine;
   }
 
   textarea {
@@ -46,33 +66,31 @@
   }
 
   label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500;
+    @apply mb-1.5 block text-[13px] font-medium text-ink/80;
   }
 
   button {
-    @apply transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   button:focus-visible,
-  a:focus-visible {
-    @apply outline-none ring-2 ring-accent-deep ring-offset-2;
+  a:focus-visible,
+  [role="tab"]:focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-white;
   }
 
   /* Tables */
   table {
     @apply w-full border-collapse text-left text-sm;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   th {
-    @apply border-b border-stone-200 bg-stone-50/80 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500;
+    @apply border-b border-line bg-stone-50/60 px-4 py-2.5 text-xs font-medium text-muted;
   }
 
   td {
     @apply border-b border-stone-100 px-4 py-3 align-middle;
-  }
-
-  tbody tr {
-    @apply transition-colors;
   }
 
   tbody tr:hover {
@@ -83,7 +101,6 @@
     @apply border-b-0;
   }
 
-  /* Subtle, modern scrollbars */
   * {
     scrollbar-width: thin;
     scrollbar-color: rgb(214 211 209) transparent;
@@ -97,46 +114,39 @@
   *::-webkit-scrollbar-thumb {
     @apply rounded-full border-2 border-solid border-transparent bg-stone-300 bg-clip-content;
   }
-
-  *::-webkit-scrollbar-thumb:hover {
-    @apply bg-stone-400;
-  }
 }
 
 @layer components {
-  /* Surfaces */
-  .card {
-    @apply rounded-xl border border-stone-200 bg-white shadow-card transition duration-200;
-  }
-
-  .card-hover {
-    @apply hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-card-lg;
-  }
-
+  /* Surfaces: one flat panel style. */
+  .card,
   .panel {
-    @apply rounded-xl border border-stone-200 bg-white;
+    @apply rounded-lg border border-line bg-white;
   }
 
-  /* Buttons — shared base */
+  /* Retired hover lift: linked panels only darken their border. */
+  .card-hover {
+    @apply hover:border-stone-300;
+  }
+
+  /* Buttons */
   .btn,
   .btn-primary,
   .btn-secondary,
   .btn-ghost,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold leading-none
-      transition active:translate-y-px;
+    @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 text-sm font-medium leading-none;
   }
 
   .btn-primary {
-    @apply bg-wine text-white shadow-sm hover:bg-wine/90 hover:shadow-md;
+    @apply bg-wine text-white hover:bg-wine-dark;
   }
 
   .btn-secondary {
-    @apply border border-stone-300 bg-white text-ink shadow-sm hover:bg-stone-50 hover:border-stone-400;
+    @apply border border-line bg-white text-ink hover:border-stone-300 hover:bg-stone-50;
   }
 
   .btn-ghost {
-    @apply text-stone-600 hover:bg-stone-100 hover:text-ink;
+    @apply text-muted hover:bg-stone-100 hover:text-ink;
   }
 
   .btn-danger {
@@ -144,88 +154,60 @@
   }
 
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply h-8 px-3 text-[13px];
   }
 
   /* Badges & chips */
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold leading-none;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium leading-4;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-600;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-2.5 py-1 text-xs font-medium text-muted;
   }
 
-  /* Tables */
   .table-wrap {
-    @apply overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-card;
+    @apply overflow-x-auto rounded-lg border border-line bg-white;
   }
 
   /* Skeleton loaders */
   .skeleton {
-    @apply relative overflow-hidden rounded-md bg-stone-200/70;
+    @apply relative overflow-hidden rounded bg-stone-200/60;
   }
 
   .skeleton::after {
     content: "";
     @apply absolute inset-0 -translate-x-full;
-    background-image: linear-gradient(
-      90deg,
-      transparent 0,
-      rgba(255, 255, 255, 0.55) 50%,
-      transparent 100%
-    );
-    animation: shimmer 1.4s infinite;
+    background-image: linear-gradient(90deg, transparent 0, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
+    animation: shimmer 1.6s infinite;
   }
 
-  /* Section heading used inside cards */
   .section-title {
-    @apply text-sm font-semibold tracking-tight text-ink;
+    @apply text-[15px] font-semibold text-ink;
   }
 
-  /* Refined inline text link — turquoise accent, matching the store's hovers */
   .link {
-    @apply font-medium text-accent-deep underline-offset-2 transition hover:text-accent hover:underline;
+    @apply font-medium text-wine underline-offset-2 hover:underline;
   }
 
-  /* ----------------------------------------------------------------------
-     Couture identity — brought in from the wordmark into the workspace.
-     Headline metrics are set in the display serif (engraved-label feel) and
-     anchored by a jewellery-gold hairline. Used sparingly: the hero figure,
-     KPI numerals, and section eyebrows — never on body text.
-  ---------------------------------------------------------------------- */
-
-  /* Serif numerals for headline figures — lining + tabular so they align. */
+  /* Key figures: compact width, tabular so they align. */
   .numeral {
-    font-family: var(--font-display);
-    font-variant-numeric: lining-nums tabular-nums;
-    @apply tracking-[-0.01em];
+    font-stretch: 82%;
+    font-variant-numeric: tabular-nums lining-nums;
+    @apply font-semibold tracking-[-0.01em];
   }
 
-  /* Section/role eyebrow — the gold all-caps kicker above a headline. */
+  /* Retired decorative classes, kept harmless while pages are migrated. */
   .eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.22em] text-gold;
+    @apply text-xs font-medium text-muted;
   }
 
-  /* A short jewellery-gold hairline that fades out — the signature accent. */
   .hairline-gold {
-    @apply block h-px w-10 shrink-0 rounded-full bg-gradient-to-r from-gold to-gold/0;
+    @apply hidden;
   }
 
-  /* Page content entrance — applied once per route in the app shell. */
   .page-enter {
-    animation: page-enter 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
-  }
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    animation: none;
   }
 }
 

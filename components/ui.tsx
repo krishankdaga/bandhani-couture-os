@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, ChevronDown, Info, Search, X } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 
 export type SelectOption = { value: string; label: string; hint?: string; disabled?: boolean };
 
@@ -79,14 +78,14 @@ export function Select({
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-left text-sm shadow-sm transition disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-400 ${open ? "border-wine ring-2 ring-wine/20" : "border-stone-300 hover:border-stone-400"}`}
+        className={`flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-400 ${open ? "border-wine ring-2 ring-wine/15" : "border-line hover:border-stone-300"}`}
       >
         <span className={`min-w-0 flex-1 truncate ${selected ? "text-ink" : "text-stone-400"}`}>{selected ? selected.label : placeholder}</span>
         <ChevronDown size={15} className={`shrink-0 text-stone-400 transition ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div id={listId} role="listbox" className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-pop">
+        <div id={listId} role="listbox" className="absolute left-0 right-0 top-full z-40 mt-1 min-w-48 overflow-hidden rounded-lg border border-line bg-white shadow-pop animate-scale-in">
           {canSearch && (
             <div className="border-b border-stone-100 p-2">
               <div className="relative">
@@ -130,67 +129,54 @@ export function Select({
 
 type StatTone = "default" | "danger" | "success" | "warning";
 
-const statAccent: Record<StatTone, string> = {
-  default: "bg-wine/10 text-wine",
-  danger: "bg-red-100 text-red-600",
-  success: "bg-emerald-100 text-emerald-600",
-  warning: "bg-amber-100 text-amber-600",
+const statValueTone: Record<StatTone, string> = {
+  default: "text-ink",
+  danger: "text-red-700",
+  success: "text-emerald-700",
+  warning: "text-amber-700",
 };
 
+/** One panel holding a row of figures separated by hairlines. Pick a column
+ *  count that divides the number of stats so no cell is left empty. */
+export function StatStrip({ children, className = "grid-cols-2 lg:grid-cols-4" }: { children: ReactNode; className?: string }) {
+  return <section className={`mb-6 grid gap-px overflow-hidden rounded-lg border border-line bg-line ${className}`}>{children}</section>;
+}
+
+/** A single figure inside a StatStrip. */
 export function StatCard({
   label,
   value,
-  icon: Icon,
   hint,
   tone = "default",
   href,
+  className = "",
 }: {
   label: string;
   value: ReactNode;
-  icon?: LucideIcon;
   hint?: string;
   tone?: StatTone;
-  /** When set, the whole card becomes a link to this destination. */
+  /** When set, the whole cell becomes a link to this destination. */
   href?: string;
+  /** Extra classes for the cell, e.g. a column span inside a StatStrip. */
+  className?: string;
 }) {
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-stone-600">{label}</p>
-          <p className="numeral mt-2 text-3xl">{value}</p>
-        </div>
-        {Icon && (
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${statAccent[tone]}`}>
-            <Icon size={19} />
-          </span>
-        )}
-      </div>
-      {hint && <p className="mt-3 text-xs text-stone-400">{hint}</p>}
+      <p className="text-[13px] text-muted">{label}</p>
+      <p className={`numeral mt-1.5 text-[32px] leading-none ${statValueTone[tone]}`}>{value}</p>
+      {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
     </>
   );
-
-  if (href) {
-    return (
-      <Link href={href} className="card card-hover group relative block p-5 transition hover:border-wine/30 hover:shadow-pop">
-        <ArrowUpRight size={15} className="absolute right-4 top-4 text-stone-300 opacity-0 transition group-hover:opacity-100" />
-        {body}
-      </Link>
-    );
-  }
-
-  return <article className="card card-hover p-5">{body}</article>;
+  if (href) return <Link href={href} className={`block bg-white px-5 py-4 transition-colors hover:bg-stone-50 ${className}`}>{body}</Link>;
+  return <div className={`bg-white px-5 py-4 ${className}`}>{body}</div>;
 }
 
-/** Beginner-friendly guidance banner: "What is this / what should I do here". */
+/** Short guidance shown at the top of a page: what it is for and what to do. */
 export function Hint({ children, title = "What to do here" }: { children: ReactNode; title?: string }) {
   return (
-    <div className="mb-5 flex gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-blue-900">
-      <Info size={18} className="mt-0.5 shrink-0 text-blue-500" />
-      <p className="leading-relaxed">
-        <strong className="font-semibold">{title}:</strong> {children}
-      </p>
-    </div>
+    <p className="mb-5 max-w-3xl rounded-lg border border-line bg-white px-4 py-3 text-sm leading-relaxed text-muted">
+      <strong className="font-medium text-ink">{title}.</strong> {children}
+    </p>
   );
 }
 
@@ -243,14 +229,14 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-1">
+    <div className="inline-flex rounded-md border border-line bg-stone-100/70 p-0.5">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-            value === option.value ? "bg-white text-ink shadow-sm" : "text-stone-500 hover:text-ink"
+          className={`rounded px-3 py-1 text-[13px] font-medium transition-colors ${
+            value === option.value ? "bg-white text-ink shadow-[0_1px_2px_rgba(28,28,26,.08)]" : "text-muted hover:text-ink"
           }`}
         >
           {option.label}
@@ -260,7 +246,7 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/** Quick-filter "saved views" — pill row with optional live counts. */
+/** Quick-filter "saved views": an underlined tab row with optional live counts. */
 export function QuickViews<T extends string>({
   views,
   value,
@@ -271,7 +257,7 @@ export function QuickViews<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-x-1 border-b border-line">
       {views.map((view) => {
         const active = value === view.id;
         return (
@@ -280,14 +266,12 @@ export function QuickViews<T extends string>({
             type="button"
             onClick={() => onChange(view.id)}
             aria-pressed={active}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              active ? "border-wine bg-wine text-white" : "border-stone-200 text-stone-600 hover:border-wine/30 hover:text-wine"
+            className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors ${
+              active ? "border-wine font-medium text-ink" : "border-transparent text-muted hover:text-ink"
             }`}
           >
             {view.label}
-            {typeof view.count === "number" && (
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-white/20 text-white" : "bg-stone-100 text-stone-500"}`}>{view.count}</span>
-            )}
+            {typeof view.count === "number" && <span className="text-xs tabular-nums text-stone-400">{view.count}</span>}
           </button>
         );
       })}
@@ -299,7 +283,7 @@ export function QuickViews<T extends string>({
 export function Metric({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-stone-400">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd className="mt-1 text-sm font-medium text-ink">{value}</dd>
     </div>
   );

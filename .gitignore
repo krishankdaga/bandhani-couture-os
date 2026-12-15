@@ -3,6 +3,7 @@ node_modules
 .next-dev
 .next-build
 .next-dev.lock
+.next-*
 .env
 .env.local
 coverage

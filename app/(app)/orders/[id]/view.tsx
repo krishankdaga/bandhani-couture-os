@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { AlertTriangle, CreditCard, Droplets, FileText, IndianRupee, Package, Pencil, Plus, Ruler, Save, Scissors, Trash2, TrendingUp, Wallet, X } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { ErrorState, InlineMessage, LoadingState } from "@/components/async-state";
 import { api, money, shortDate, toast } from "@/lib/client";
-import { Select } from "@/components/ui";
+import { Select, StatCard, StatStrip } from "@/components/ui";
 import { useConfirm } from "@/components/confirm-dialog";
+import { humanize } from "@/lib/text";
 
 type Stage = {
   id: string; type: string; sequence: number; status: string; delayState: string;
@@ -62,10 +63,10 @@ function StageRow({ stage }: { stage: Stage }) {
     <div className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-stone-100 text-xs font-bold text-stone-500">{stage.sequence}</span>
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-stone-100 text-xs font-semibold text-muted">{stage.sequence}</span>
           <div>
-            <p className="text-sm font-semibold">{stage.type.replaceAll("_", " ")}</p>
-            <p className="text-xs text-stone-500">Due {shortDate(stage.dueDate)} · {stage.owner?.name ? stage.owner.name : stage.vendorName ? `Vendor: ${stage.vendorName}` : "No owner / vendor assigned"}{Number(stage.cost) > 0 ? ` · ${money(stage.cost)}` : ""}</p>
+            <p className="text-sm font-semibold">{humanize(stage.type)}</p>
+            <p className="text-xs text-muted">Due {shortDate(stage.dueDate)}, {stage.owner?.name ? stage.owner.name : stage.vendorName ? `Vendor: ${stage.vendorName}` : "No owner / vendor assigned"}{Number(stage.cost) > 0 ? `, ${money(stage.cost)}` : ""}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -73,7 +74,7 @@ function StageRow({ stage }: { stage: Stage }) {
           <StatusBadge value={stage.delayState} />
         </div>
       </div>
-      {stage.remarks && <p className="mt-2 pl-10 text-xs text-stone-500">“{stage.remarks}”</p>}
+      {stage.remarks && <p className="mt-2 pl-10 text-xs text-muted">“{stage.remarks}”</p>}
     </div>
   );
 }
@@ -202,10 +203,10 @@ export default function OrderSummaryPage() {
 
   async function consumeMaterial(material: Material) {
     const input = await prompt({
-      title: `Consume ${material.name}`,
-      message: `Remaining allocated: ${material.remainingQty} ${material.unit}.`,
-      input: { label: `Quantity (${material.unit})`, type: "number", defaultValue: String(material.remainingQty), placeholder: String(material.remainingQty) },
-      confirmLabel: "Record consumption",
+      title: `Mark ${material.name} as used`,
+      message: `${material.remainingQty} ${material.unit} still allocated to this order.`,
+      input: { label: `Quantity used (${material.unit})`, type: "number", defaultValue: String(material.remainingQty), placeholder: String(material.remainingQty) },
+      confirmLabel: "Mark used",
     });
     if (input === null) return;
     const quantity = Number(input);
@@ -313,28 +314,27 @@ export default function OrderSummaryPage() {
     <div className="print-summary">
       <PageHeader
         title={order.orderNumber}
-        description={`${order.customer.name} · ${order.store.name}`}
+        description={`${order.customer.name}, ${order.store.name}`}
         action={
           <div className="flex gap-2 no-print">
             {canEditOrder && (
-              <button onClick={openEdit} className="btn-secondary flex items-center gap-2"><Pencil size={15} />Edit order</button>
+              <button onClick={openEdit} className="btn-secondary">Edit order</button>
             )}
-            <a href={`/orders/${id}/dyer-slip`} className="btn-secondary flex items-center gap-2"><FileText size={15} />Dyer Slip</a>
+            <a href={`/orders/${id}/dyer-slip`} className="btn-secondary">Dyer slip</a>
             <button onClick={() => window.print()} className="btn-secondary">Print</button>
           </div>
         }
       />
-      <p className="mb-5 text-xs text-stone-400">Last updated {new Date(order.updatedAt).toLocaleString("en-IN")}</p>
+      <p className="mb-5 text-xs text-muted">Last updated {new Date(order.updatedAt).toLocaleString("en-IN")}</p>
 
       {/* Edit order panel */}
       {showEdit && canEditOrder && (
         <form onSubmit={saveEdit} className="card mb-5 overflow-hidden">
           <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-wine/10 text-wine"><Pencil size={17} /></span>
-              <div><h2 className="font-semibold">Edit order</h2><p className="text-xs text-stone-500">Correct mistakes made during order entry</p></div>
+            <div className="">
+              <div><h2 className="section-title">Edit order</h2><p className="text-xs text-muted">Correct mistakes made during order entry</p></div>
             </div>
-            <button type="button" onClick={() => setShowEdit(false)} className="text-sm font-medium text-stone-400 hover:text-ink">Cancel</button>
+            <button type="button" onClick={() => setShowEdit(false)} className="text-sm font-medium text-muted hover:text-ink">Cancel</button>
           </div>
           <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
             <div>
@@ -370,14 +370,14 @@ export default function OrderSummaryPage() {
             <div className="md:col-span-2 xl:col-span-4">
               <div className="flex items-center justify-between mb-1">
                 <label className="mb-0">Custom measurements</label>
-                <button type="button" onClick={addEditCustom} className="btn-secondary btn-sm flex items-center gap-1"><Plus size={13} />Add</button>
+                <button type="button" onClick={addEditCustom} className="btn-secondary btn-sm">Add measurement</button>
               </div>
               {editCustom.map((cm, i) => (
                 <div key={i} className="mt-2 grid grid-cols-12 gap-2 items-end">
                   <div className="col-span-4"><label className="text-xs">Name</label><input value={cm.name} onChange={(e) => updateEditCustom(i, "name", e.target.value)} placeholder="e.g. Shoulder Drop" /></div>
                   <div className="col-span-3"><label className="text-xs">Value</label><input value={cm.value} onChange={(e) => updateEditCustom(i, "value", e.target.value)} placeholder="inches" /></div>
                   <div className="col-span-4"><label className="text-xs">Notes (optional)</label><input value={cm.notes} onChange={(e) => updateEditCustom(i, "notes", e.target.value)} placeholder="e.g. client request" /></div>
-                  <div className="col-span-1 flex justify-end pb-0.5"><button type="button" onClick={() => removeEditCustom(i)} className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"><X size={14} /></button></div>
+                  <div className="col-span-1 flex justify-end pb-0.5"><button type="button" onClick={() => removeEditCustom(i)} aria-label="Remove measurement" className="rounded-md p-1.5 text-muted hover:bg-red-50 hover:text-red-700"><X size={14} /></button></div>
                 </div>
               ))}
             </div>
@@ -389,94 +389,97 @@ export default function OrderSummaryPage() {
           {editError && <div className="mx-5 mb-4"><InlineMessage message={editError} /></div>}
           <div className="flex justify-end gap-2 border-t border-stone-100 px-5 py-4">
             <button type="button" onClick={() => setShowEdit(false)} className="btn-secondary">Cancel</button>
-            <button disabled={savingEdit} className="btn-primary flex items-center gap-2"><Save size={15} />{savingEdit ? "Saving..." : "Save changes"}</button>
+            <button disabled={savingEdit} className="btn-primary">{savingEdit ? "Saving..." : "Save changes"}</button>
           </div>
         </form>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="card p-4"><p className="text-xs text-stone-400">Order value</p><p className="mt-1 text-lg font-semibold">{money(order.orderValue)}</p></div>
-        <div className="card p-4"><p className="text-xs text-stone-400">Amount paid</p><p className="mt-1 text-lg font-semibold text-emerald-700">{money(net)}</p></div>
-        <div className="card p-4"><p className="text-xs text-stone-400">Balance due</p><p className={`mt-1 text-lg font-semibold ${balance > 0 ? "text-wine" : "text-emerald-700"}`}>{money(balance)}</p></div>
-        <div className="card p-4"><p className="text-xs text-stone-400">Delivery</p><p className="mt-1 text-lg font-semibold">{shortDate(order.deliveryDate)}</p><div className="mt-2 flex gap-2"><StatusBadge value={order.status} /><StatusBadge value={order.delayState} /></div></div>
-      </section>
+      <StatStrip className="grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Order value" value={money(order.orderValue)} />
+        <StatCard label="Paid" value={money(net)} hint={`${paidPct}% of the order value`} />
+        <StatCard label="Balance due" value={money(balance)} tone={balance > 0 ? "warning" : "success"} hint={balance > 0 ? "Still to collect" : "Fully paid"} />
+        <div className="bg-white px-5 py-4">
+          <p className="text-[13px] text-muted">Delivery</p>
+          <p className={`numeral mt-1.5 text-[32px] leading-none ${order.delayState === "RED" ? "text-red-700" : ""}`}>{shortDate(order.deliveryDate)}</p>
+          <div className="mt-2 flex gap-1.5"><StatusBadge value={order.status} /><StatusBadge value={order.delayState} /></div>
+        </div>
+      </StatStrip>
 
       {/* Costing & profit — material cost accrues as stock is consumed; stage costs add labour */}
       <section className="card mt-5 overflow-hidden">
         <div className="flex items-center justify-between border-b border-stone-100 p-5">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-wine/10 text-wine"><TrendingUp size={20} /></span>
-            <div><h2 className="font-semibold">Costing &amp; profit</h2><p className="text-xs text-stone-500">Booked at {money(orderValue)}. Cost builds up as materials are consumed and production stages are charged.</p></div>
+          <div className="">
+            <div><h2 className="section-title">Costing &amp; profit</h2><p className="text-xs text-muted">Booked at {money(orderValue)}. Cost builds up as materials are consumed and production stages are charged.</p></div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-stone-400">Profit so far</p>
+            <p className="text-xs text-muted">Profit so far</p>
             <p className={`numeral text-3xl ${profitSoFar >= 0 ? "text-emerald-700" : "text-red-600"}`}>{money(profitSoFar)}</p>
-            <p className="text-xs text-stone-400">{marginSoFar.toFixed(1)}% margin</p>
+            <p className="text-xs text-muted">{marginSoFar.toFixed(1)}% margin</p>
           </div>
         </div>
         <div className="grid gap-px bg-stone-100 md:grid-cols-4">
-          <div className="bg-white p-4"><p className="text-xs text-stone-400">Booked value</p><p className="mt-1 text-lg font-semibold">{money(orderValue)}</p></div>
-          <div className="bg-white p-4"><p className="text-xs text-stone-400">Material used</p><p className="mt-1 text-lg font-semibold">{money(materialUsedCost)}</p><p className="text-[11px] text-stone-400">{money(materialCommittedCost)} allocated</p></div>
-          <div className="bg-white p-4"><p className="text-xs text-stone-400">Production cost</p><p className="mt-1 text-lg font-semibold">{money(productionCost)}</p><p className="text-[11px] text-stone-400">across {order.stages.length} stages</p></div>
-          <div className="bg-white p-4"><p className="text-xs text-stone-400">Total cost so far</p><p className="mt-1 text-lg font-semibold text-wine">{money(costSoFar)}</p><p className="text-[11px] text-stone-400">{money(projectedCost)} projected</p></div>
+          <div className="bg-white p-4"><p className="text-xs text-muted">Booked value</p><p className="mt-1 text-lg font-semibold">{money(orderValue)}</p></div>
+          <div className="bg-white p-4"><p className="text-xs text-muted">Material used</p><p className="mt-1 text-lg font-semibold">{money(materialUsedCost)}</p><p className="text-[11px] text-muted">{money(materialCommittedCost)} allocated</p></div>
+          <div className="bg-white p-4"><p className="text-xs text-muted">Production cost</p><p className="mt-1 text-lg font-semibold">{money(productionCost)}</p><p className="text-[11px] text-muted">across {order.stages.length} stages</p></div>
+          <div className="bg-white p-4"><p className="text-xs text-muted">Total cost so far</p><p className="mt-1 text-lg font-semibold text-wine">{money(costSoFar)}</p><p className="text-[11px] text-muted">{money(projectedCost)} projected</p></div>
         </div>
-        {!hasCostData && <p className="border-t border-stone-100 px-5 py-3 text-xs text-stone-400">No material or stage costs recorded yet. Allocate materials (with a cost price set in inventory) and enter stage costs to track profit.</p>}
-        {hasCostData && profitSoFar !== projectedProfit && <p className="border-t border-stone-100 px-5 py-3 text-xs text-stone-500">If all allocated material is consumed, projected profit is <span className={`font-semibold ${projectedProfit >= 0 ? "text-emerald-700" : "text-red-600"}`}>{money(projectedProfit)}</span>.</p>}
+        {!hasCostData && <p className="border-t border-stone-100 px-5 py-3 text-xs text-muted">No material or stage costs recorded yet. Allocate materials (with a cost price set in inventory) and enter stage costs to track profit.</p>}
+        {hasCostData && profitSoFar !== projectedProfit && <p className="border-t border-stone-100 px-5 py-3 text-xs text-muted">If all allocated material is consumed, projected profit is <span className={`font-semibold ${projectedProfit >= 0 ? "text-emerald-700" : "text-red-600"}`}>{money(projectedProfit)}</span>.</p>}
       </section>
 
       <section className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="card p-5">
-          <h2 className="font-semibold">Customer and styling</h2>
+          <h2 className="section-title">Customer and styling</h2>
           <dl className="mt-4 space-y-2 text-sm">
-            <div><dt className="text-stone-400">Customer</dt><dd>{order.customer.name} · {order.customer.phone}</dd></div>
-            <div><dt className="text-stone-400">Stylist</dt><dd>{order.stylist.name}</dd></div>
-            <div><dt className="text-stone-400">Production manager</dt><dd>{order.productionManager?.name ?? <span className="text-stone-400 italic">Unassigned</span>}</dd></div>
-            <div><dt className="text-stone-400">Priority</dt><dd>{order.priority}</dd></div>
+            <div><dt className="text-muted">Customer</dt><dd>{order.customer.name}, {order.customer.phone}</dd></div>
+            <div><dt className="text-muted">Stylist</dt><dd>{order.stylist.name}</dd></div>
+            <div><dt className="text-muted">Production manager</dt><dd>{order.productionManager?.name ?? <span className="text-muted italic">Unassigned</span>}</dd></div>
+            <div><dt className="text-muted">Priority</dt><dd>{humanize(order.priority)}</dd></div>
           </dl>
         </div>
         <div className="card p-5">
-          <h2 className="font-semibold">Measurements</h2>
+          <h2 className="section-title">Measurements</h2>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             {Object.entries(parseStandardMeasurements(order.measurements as Record<string, unknown>)).map(([key, value]) => (
-              <div key={key}><dt className="capitalize text-stone-400">{key}</dt><dd>{value}</dd></div>
+              <div key={key}><dt className="capitalize text-muted">{key}</dt><dd>{value}</dd></div>
             ))}
           </dl>
           {parseCustomMeasurements(order.measurements as Record<string, unknown>).length > 0 && (
             <div className="mt-4">
-              <div className="flex items-center gap-1.5 mb-2 text-xs font-semibold uppercase tracking-wide text-stone-400"><Ruler size={12} />Custom</div>
+              <p className="mb-2 text-xs font-medium text-muted">Custom measurements</p>
               <dl className="space-y-2 text-sm">
                 {parseCustomMeasurements(order.measurements as Record<string, unknown>).map((cm, i) => (
                   <div key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                    <dt className="text-stone-400">{cm.name}</dt>
+                    <dt className="text-muted">{cm.name}</dt>
                     <dd className="font-medium">{cm.value}</dd>
-                    {cm.notes && <dd className="text-xs text-stone-400 italic">{cm.notes}</dd>}
+                    {cm.notes && <dd className="text-xs text-muted italic">{cm.notes}</dd>}
                   </div>
                 ))}
               </dl>
             </div>
           )}
-          {order.customisations?.length > 0 && <p className="mt-4 text-sm"><span className="text-stone-400">Customisations:</span> {order.customisations.join(", ")}</p>}
+          {order.customisations?.length > 0 && <p className="mt-4 text-sm"><span className="text-muted">Customisations:</span> {order.customisations.join(", ")}</p>}
         </div>
       </section>
 
       {/* Payments */}
       <section className="card mt-5 overflow-hidden">
         <div className="flex items-center justify-between border-b border-stone-100 p-5">
-          <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-wine/10 text-wine"><Wallet size={20} /></span><div><h2 className="font-semibold">Payments &amp; advances</h2><p className="text-xs text-stone-500">Record advance, partial and final payments against this order.</p></div></div>
+          <div><div><h2 className="section-title">Payments &amp; advances</h2><p className="text-xs text-muted">Record advance, partial and final payments against this order.</p></div></div>
         </div>
         <div className="p-5">
-          <div className="mb-1 flex items-center justify-between text-sm"><span className="font-medium text-stone-600">{money(net)} collected</span><span className="text-stone-400">{paidPct}% of {money(orderValue)}</span></div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 transition-all" style={{ width: `${paidPct}%` }} /></div>
+          <div className="mb-1 flex items-center justify-between text-sm"><span className="font-medium text-stone-600">{money(net)} collected</span><span className="text-muted">{paidPct}% of {money(orderValue)}</span></div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${paidPct}%` }} /></div>
           {balance > 0 && <p className="mt-2 text-xs text-wine">{money(balance)} balance still due.</p>}
 
           {canEditOrder && (
-            <form onSubmit={addPayment} className="mt-5 grid gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-4 md:grid-cols-12 md:items-end">
+            <form onSubmit={addPayment} className="mt-5 grid gap-3 rounded-lg border border-stone-200 bg-stone-50/60 p-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-3"><label>Amount (₹)</label><input type="number" min="1" step="1" required value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} placeholder="25000" /></div>
               <div className="md:col-span-2"><label>Type</label><Select value={payForm.kind} onChange={(v) => setPayForm({ ...payForm, kind: v })} searchable={false} options={KINDS.map((k) => ({ value: k, label: k }))} /></div>
-              <div className="md:col-span-2"><label>Method</label><Select value={payForm.method} onChange={(v) => setPayForm({ ...payForm, method: v })} searchable={false} options={METHODS.map((m) => ({ value: m, label: m.replaceAll("_", " ") }))} /></div>
+              <div className="md:col-span-2"><label>Method</label><Select value={payForm.method} onChange={(v) => setPayForm({ ...payForm, method: v })} searchable={false} options={METHODS.map((m) => ({ value: m, label: humanize(m) }))} /></div>
               <div className="md:col-span-2"><label>Date</label><input type="date" value={payForm.paidAt} onChange={(e) => setPayForm({ ...payForm, paidAt: e.target.value })} /></div>
               <div className="md:col-span-3"><label>Note</label><input value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} placeholder="e.g. advance at booking" /></div>
-              <div className="md:col-span-12 flex justify-end"><button disabled={savingPay} className="btn-primary btn-sm flex items-center gap-2"><Plus size={15} />{savingPay ? "Saving..." : "Record payment"}</button></div>
+              <div className="md:col-span-12 flex justify-end"><button disabled={savingPay} className="btn-primary btn-sm">{savingPay ? "Saving..." : "Record payment"}</button></div>
               {payError && <div className="md:col-span-12"><InlineMessage message={payError} /></div>}
             </form>
           )}
@@ -487,32 +490,31 @@ export default function OrderSummaryPage() {
                 <form key={p.id} onSubmit={saveEditPayment} className="grid gap-3 py-3 md:grid-cols-12 md:items-end">
                   <div className="md:col-span-3"><label>Amount (₹)</label><input type="number" min="1" step="1" required value={editPay.amount} onChange={(e) => setEditPay({ ...editPay, amount: e.target.value })} /></div>
                   <div className="md:col-span-2"><label>Type</label><Select value={editPay.kind} onChange={(v) => setEditPay({ ...editPay, kind: v })} searchable={false} options={KINDS.map((k) => ({ value: k, label: k }))} /></div>
-                  <div className="md:col-span-2"><label>Method</label><Select value={editPay.method} onChange={(v) => setEditPay({ ...editPay, method: v })} searchable={false} options={METHODS.map((m) => ({ value: m, label: m.replaceAll("_", " ") }))} /></div>
+                  <div className="md:col-span-2"><label>Method</label><Select value={editPay.method} onChange={(v) => setEditPay({ ...editPay, method: v })} searchable={false} options={METHODS.map((m) => ({ value: m, label: humanize(m) }))} /></div>
                   <div className="md:col-span-2"><label>Date</label><input type="date" value={editPay.paidAt} onChange={(e) => setEditPay({ ...editPay, paidAt: e.target.value })} /></div>
                   <div className="md:col-span-3"><label>Note</label><input value={editPay.note} onChange={(e) => setEditPay({ ...editPay, note: e.target.value })} placeholder="e.g. advance at booking" /></div>
                   <div className="md:col-span-12 flex justify-end gap-2">
                     <button type="button" onClick={() => setEditPay(null)} className="btn-secondary btn-sm">Cancel</button>
-                    <button disabled={savingEditPay} className="btn-primary btn-sm flex items-center gap-2"><Save size={15} />{savingEditPay ? "Saving..." : "Save changes"}</button>
+                    <button disabled={savingEditPay} className="btn-primary btn-sm">{savingEditPay ? "Saving..." : "Save changes"}</button>
                   </div>
                 </form>
               ) : (
                 <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-stone-100 text-stone-500"><IndianRupee size={16} /></span>
+                  <div className="">
                     <div>
                       <p className="text-sm font-semibold">{money(p.amount)} <span className={`badge ml-1 ${kindTone[p.kind] ?? "bg-stone-100 text-stone-600"}`}>{p.kind}</span></p>
-                      <p className="text-xs text-stone-500">{p.method.replaceAll("_", " ")} · {shortDate(p.paidAt)}{p.recordedBy ? ` · by ${p.recordedBy.name}` : ""}{p.note ? ` · ${p.note}` : ""}</p>
+                      <p className="text-xs text-muted">{humanize(p.method)}, {shortDate(p.paidAt)}{p.recordedBy ? `, by ${p.recordedBy.name}` : ""}{p.note ? `, ${p.note}` : ""}</p>
                     </div>
                   </div>
                   {canEditOrder && (
                     <div className="flex items-center gap-1">
-                      <button onClick={() => startEditPayment(p)} className="rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-ink" aria-label="Edit payment"><Pencil size={15} /></button>
-                      <button onClick={() => removePayment(p.id)} className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove payment"><Trash2 size={15} /></button>
+                      <button onClick={() => startEditPayment(p)} className="rounded-lg p-2 text-muted hover:bg-stone-100 hover:text-ink" aria-label="Edit payment"><Pencil size={15} /></button>
+                      <button onClick={() => removePayment(p.id)} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove payment"><Trash2 size={15} /></button>
                     </div>
                   )}
                 </div>
               )
-            )) : <div className="flex items-center gap-2 py-4 text-sm text-stone-400"><CreditCard size={16} />No payments recorded yet.</div>}
+            )) : <p className="py-4 text-sm text-muted">No payments recorded yet.</p>}
           </div>
         </div>
       </section>
@@ -520,24 +522,23 @@ export default function OrderSummaryPage() {
       {/* Materials & allocation */}
       <section className="card mt-5 overflow-hidden">
         <div className="flex items-center justify-between border-b border-stone-100 p-5">
-          <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-wine/10 text-wine"><Package size={20} /></span><div><h2 className="font-semibold">Materials &amp; allocation</h2><p className="text-xs text-stone-500">Reserve fabric and supplies for this order, then mark them consumed as production progresses.</p></div></div>
-          {materials.length > 0 && <div className="text-right text-xs text-stone-500"><p className="text-sm font-semibold text-ink">{totalConsumed} / {totalRequired}</p>consumed / allocated</div>}
+          <div><div><h2 className="section-title">Materials &amp; allocation</h2><p className="text-xs text-muted">Reserve fabric and supplies for this order, then mark them consumed as production progresses.</p></div></div>
+          {materials.length > 0 && <div className="text-right text-xs text-muted"><p className="text-sm font-medium tabular-nums text-ink">{totalConsumed} of {totalRequired}</p>used</div>}
         </div>
         <div className="p-5">
           {shortageLines.length > 0 && (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            <div role="alert" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               <p><span className="font-semibold">Material shortage.</span> {shortageLines.map((m) => `${m.name} (short ${m.itemShortage} ${m.unit})`).join(", ")}. Raise a purchase to cover the gap.</p>
             </div>
           )}
 
           {canEditOrder && (
-            <form onSubmit={allocate} className="mb-5 grid gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-4 md:grid-cols-12 md:items-end">
+            <form onSubmit={allocate} className="mb-5 grid gap-3 rounded-lg border border-stone-200 bg-stone-50/60 p-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-5"><label>Inventory item</label><Select value={matForm.inventoryItemId} onChange={(v) => setMatForm({ ...matForm, inventoryItemId: v })} placeholder="Choose material…" options={stockOptions.map((s) => ({ value: s.id, label: s.name, hint: `${s.available} ${s.unit} available` }))} /></div>
               <div className="md:col-span-2"><label>Required {selectedStock ? `(${selectedStock.unit})` : ""}</label><input type="number" min="0.01" step="0.01" required value={matForm.requiredQty} onChange={(e) => setMatForm({ ...matForm, requiredQty: e.target.value })} placeholder="12" /></div>
               <div className="md:col-span-3"><label>Note</label><input value={matForm.note} onChange={(e) => setMatForm({ ...matForm, note: e.target.value })} placeholder="e.g. main body fabric" /></div>
-              <div className="md:col-span-2 flex justify-end"><button disabled={savingMat} className="btn-primary btn-sm flex items-center gap-2"><Plus size={15} />{savingMat ? "Saving..." : "Allocate"}</button></div>
-              <label className="md:col-span-12 flex items-center gap-2 text-sm font-medium text-stone-700"><input type="checkbox" className="h-4 w-4 accent-wine" checked={matForm.sendToDyer} onChange={(e) => setMatForm({ ...matForm, sendToDyer: e.target.checked })} /><Droplets size={14} className="text-wine" />Send to dyer (include this material on the dyer slip)</label>
+              <div className="md:col-span-2 flex justify-end"><button disabled={savingMat} className="btn-primary btn-sm">{savingMat ? "Saving..." : "Allocate"}</button></div>
+              <label className="md:col-span-12 flex items-center gap-2 text-sm font-medium text-stone-700"><input type="checkbox" className="h-4 w-4 accent-wine" checked={matForm.sendToDyer} onChange={(e) => setMatForm({ ...matForm, sendToDyer: e.target.checked })} />Send to dyer (adds this material to the dyer slip)</label>
               {matForm.sendToDyer && <>
                 <div className="md:col-span-4"><label>Colour required (dye)</label><input value={matForm.dyeColour} onChange={(e) => setMatForm({ ...matForm, dyeColour: e.target.value })} placeholder="e.g. Rani Pink" /></div>
                 <div className="md:col-span-8"><label>Dye instructions</label><input value={matForm.dyeInstructions} onChange={(e) => setMatForm({ ...matForm, dyeInstructions: e.target.value })} placeholder="e.g. Light wash, do not use wax base" /></div>
@@ -555,40 +556,41 @@ export default function OrderSummaryPage() {
               return (
                 <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{m.name} <span className="text-xs font-normal text-stone-400">{m.sku}</span>{m.itemShortage > 0 && <span className="badge ml-2 bg-amber-100 text-amber-700">SHORT {m.itemShortage} {m.unit}</span>}{m.sendToDyer && <span className="badge ml-2 inline-flex items-center gap-1 bg-wine/10 text-wine"><Droplets size={11} />On dyer slip</span>}</p>
-                    <p className="text-xs text-stone-500">Allocated {m.requiredQty} {m.unit} · consumed {m.consumedQty} · {m.remainingQty} remaining{m.note ? ` · ${m.note}` : ""}{m.costPrice > 0 ? ` · ${money(m.consumedCost)} used of ${money(m.committedCost)}` : ""}</p>
+                    <p className="text-sm font-semibold">{m.name} <span className="text-xs font-normal text-muted">{m.sku}</span>{m.itemShortage > 0 && <span className="badge ml-2 bg-amber-50 text-amber-800">Short by {m.itemShortage} {m.unit}</span>}{m.sendToDyer && <span className="badge ml-2 bg-tint text-wine">On dyer slip</span>}</p>
+                    <p className="text-xs text-muted">{m.consumedQty} of {m.requiredQty} {m.unit} used, {m.remainingQty} left.{m.costPrice > 0 ? ` ${money(m.consumedCost)} of ${money(m.committedCost)} spent.` : ""}{m.note ? ` ${m.note}` : ""}</p>
                     {(m.dyeColour || m.dyeInstructions) && (
-                      <p className="mt-0.5 text-xs text-stone-500">
+                      <p className="mt-0.5 text-xs text-muted">
                         {m.dyeColour && <span className="font-medium text-stone-700">Colour: {m.dyeColour}</span>}
-                        {m.dyeColour && m.dyeInstructions && " · "}
+                        {m.dyeColour && m.dyeInstructions && ". "}
                         {m.dyeInstructions && <span>{m.dyeInstructions}</span>}
                       </p>
                     )}
-                    <div className="mt-1.5 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-gradient-to-r from-wine to-wine-dark" style={{ width: `${pct}%` }} /></div>
+                    <div className="mt-1.5 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-wine" style={{ width: `${pct}%` }} /></div>
                   </div>
                   <div className="flex items-center gap-2">
                     {canEditOrder && (
                       <button
                         onClick={() => toggleSendToDyer(m)}
                         title={m.sendToDyer ? "Remove from dyer slip" : "Send to dyer (show on dyer slip)"}
-                        className={`btn-sm flex items-center gap-1 ${m.sendToDyer ? "bg-wine text-white hover:bg-wine-dark rounded-lg px-3 py-1.5" : "btn-secondary"}`}
+                        aria-pressed={m.sendToDyer}
+                        className={`btn-secondary btn-sm ${m.sendToDyer ? "border-wine/40 bg-tint text-wine hover:bg-tint" : ""}`}
                       >
-                        <Droplets size={13} />{m.sendToDyer ? "On dyer slip" : "Send to dyer"}
+                        {m.sendToDyer ? "On dyer slip" : "Send to dyer"}
                       </button>
                     )}
-                    {canEditProduction && m.remainingQty > 0 && <button onClick={() => consumeMaterial(m)} className="btn-secondary btn-sm flex items-center gap-1"><Scissors size={13} />Consume</button>}
-                    {canEditOrder && m.consumedQty === 0 && <button onClick={() => removeMaterial(m)} className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove allocation"><Trash2 size={15} /></button>}
+                    {canEditProduction && m.remainingQty > 0 && <button onClick={() => consumeMaterial(m)} className="btn-secondary btn-sm">Mark used</button>}
+                    {canEditOrder && m.consumedQty === 0 && <button onClick={() => removeMaterial(m)} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove allocation"><Trash2 size={15} /></button>}
                   </div>
                 </div>
               );
-            }) : <div className="flex items-center gap-2 py-4 text-sm text-stone-400"><Package size={16} />No materials allocated yet.</div>}
+            }) : <p className="py-4 text-sm text-muted">No materials allocated yet.</p>}
           </div>
         </div>
       </section>
 
       {/* Production stages */}
       <section className="card mt-5 overflow-hidden">
-        <div className="border-b border-stone-100 p-5"><h2 className="font-semibold">Production stages</h2><p className="text-xs text-stone-500">Live status of each atelier stage. Manage stages from the Production workspace.</p></div>
+        <div className="border-b border-stone-100 p-5"><h2 className="section-title">Production stages</h2><p className="text-xs text-muted">Live status of each atelier stage. Manage stages from the Production workspace.</p></div>
         <div className="divide-y divide-stone-100">{order.stages.map((stage) => <StageRow key={stage.id} stage={stage} />)}</div>
       </section>
     </div>
